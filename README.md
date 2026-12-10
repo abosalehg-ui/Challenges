@@ -115,9 +115,12 @@ Challenges/
 │   ├── validate-sw.mjs         # مدقق أصول الـ Service Worker
 │   └── tests/                  # اختبارات node --test (utils + round)
 ├── docs/
-│   └── screenshots/    # صور الاستعراض في هذا الملف (خارج حزمة التطبيق)
+│   ├── screenshots/    # صور الاستعراض في هذا الملف (خارج حزمة التطبيق)
+│   ├── ART_PLAN.md     # خطة تطوير الرسومات
+│   └── art/            # مراحل توليد الأصول ومعرّفات مهام Higgsfield
 └── icons/
-    ├── favicon.svg
+    ├── emblem.webp     # شعار القائمة الرئيسية (مولَّد بـ Higgsfield، انظر docs/art)
+    ├── favicon.png
     ├── icon-192.png
     ├── icon-512.png
     └── icon-512-maskable.png

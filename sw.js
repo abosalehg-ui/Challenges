@@ -3,7 +3,7 @@
 // ============================================================
 // CACHE_NAME must be bumped on every release that changes any cached asset,
 // and ASSETS must list every deployable file (checked by scripts/validate-sw.mjs)
-const CACHE_NAME = 'mind-challenge-v12';
+const CACHE_NAME = 'mind-challenge-v13';
 const ASSETS = [
   './',
   './index.html',
@@ -37,7 +37,8 @@ const ASSETS = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-512-maskable.png',
-  './icons/favicon.svg'
+  './icons/favicon.png',
+  './icons/emblem.webp'
 ];
 
 // Icons and the heavier Latin font subsets may fail without breaking the
@@ -56,7 +57,7 @@ const OPTIONAL = new Set([
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-512-maskable.png',
-  './icons/favicon.svg'
+  './icons/favicon.png'
 ]);
 
 self.addEventListener('install', (event) => {

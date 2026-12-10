@@ -195,34 +195,35 @@ body[data-screen="gameScreen"] #btnPause { display: flex; }
    START SCREEN
    ============================================================ */
 .game-logo {
-  width: 130px; height: 130px;
-  background: radial-gradient(circle, var(--fill-gold-bright), var(--fill-gold), var(--brown));
-  border-radius: 50%;
+  width: 150px; height: 150px;
   display: flex; align-items: center; justify-content: center;
   margin-bottom: 16px;
-  box-shadow: 0 0 60px rgba(212,160,23,0.5), 0 0 120px rgba(212,160,23,0.2);
   animation: logoPulse 3s ease-in-out infinite;
   position: relative;
 }
-.game-logo::after {
+/* Soft golden halo behind the emblem; the emblem carries its own frame. */
+.game-logo::before {
   content: '';
   position: absolute;
-  inset: -4px;
+  inset: 12%;
   border-radius: 50%;
-  border: 2px solid var(--gold-bright);
+  background: radial-gradient(circle, rgba(255,215,0,0.45), rgba(212,160,23,0) 70%);
+  filter: blur(18px);
   animation: logoRing 3s ease-in-out infinite;
 }
 @keyframes logoPulse {
   0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.05); }
+  50% { transform: scale(1.04); }
 }
 @keyframes logoRing {
-  0%, 100% { opacity: 0.3; transform: scale(1); }
-  50% { opacity: 0.8; transform: scale(1.1); }
+  0%, 100% { opacity: 0.5; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.15); }
 }
-.logo-icon {
-  font-size: 60px;
-  filter: drop-shadow(0 2px 8px rgba(0,0,0,0.3));
+.logo-img {
+  position: relative;
+  width: 100%; height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 14px rgba(0,0,0,0.35));
 }
 
 .game-title {
@@ -1260,8 +1261,7 @@ body[data-reduced-motion="1"] *::after {
    ============================================================ */
 @media (max-width: 500px) {
   .game-title { font-size: 2.1rem; }
-  .game-logo { width: 100px; height: 100px; margin-bottom: 12px; }
-  .logo-icon { font-size: 46px; }
+  .game-logo { width: 116px; height: 116px; margin-bottom: 12px; }
   .question-text { font-size: 1.1rem; line-height: 1.7; }
   .answers-grid { gap: 8px; }
   .answer-btn { padding: 12px 8px; font-size: 0.88rem; min-height: 56px; }
