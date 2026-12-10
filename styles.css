@@ -103,6 +103,68 @@ body {
   z-index: 0;
 }
 
+/* ============================================================
+   WORLD — painted parallax layers over the WebGL sky
+   ============================================================
+   Three transparent WebP strips (assets/world/*-{night,day}.webp), anchored
+   to the bottom and cropped from the sides on narrow screens. Only the
+   current theme's images match a selector, so the other theme's set is
+   never downloaded until the player switches. The near layer's height also
+   tracks the viewport width so its palms are never cut off on wide screens. */
+.world {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  transition: opacity 0.6s ease, filter 0.6s ease;
+}
+.world-layer {
+  position: absolute;
+  left: -3%;
+  width: 106%;
+  background-repeat: no-repeat;
+  background-position: center bottom;
+  background-size: cover;
+  will-change: transform;
+}
+/* The WebGL ground meets the sky 41% down the screen at every aspect ratio
+   (vertical FOV is fixed), i.e. 59vh above the bottom edge. The far strip's
+   top is pinned just above that line so no bare ground shows between the
+   sky and the painted dunes, and its lower edge fades into the mid layer. */
+.world-far  {
+  --h: max(32vh, 16vw);
+  height: var(--h);
+  bottom: calc(60vh - var(--h));
+  -webkit-mask-image: linear-gradient(to top, transparent 0, #000 22%);
+          mask-image: linear-gradient(to top, transparent 0, #000 22%);
+  animation: worldDrift 38s ease-in-out infinite alternate;
+}
+.world-mid  { bottom: 4vh;  height: max(30vh, 19vw); animation: worldDrift 30s ease-in-out infinite alternate-reverse; --drift: 1.2%; }
+.world-near { bottom: 0;    height: min(100vh, max(46vh, 56vw)); animation: worldDrift 24s ease-in-out infinite alternate; --drift: 2%; }
+@keyframes worldDrift {
+  from { transform: translateX(calc(-1 * var(--drift, 0.6%))); }
+  to   { transform: translateX(var(--drift, 0.6%)); }
+}
+
+body[data-theme="night"] .world-far,  body:not([data-theme]) .world-far  { background-image: url('assets/world/far-night.webp'); }
+body[data-theme="night"] .world-mid,  body:not([data-theme]) .world-mid  { background-image: url('assets/world/mid-night.webp'); }
+body[data-theme="night"] .world-near, body:not([data-theme]) .world-near { background-image: url('assets/world/near-night.webp'); }
+body[data-theme="day"] .world-far  { background-image: url('assets/world/far-day.webp'); }
+body[data-theme="day"] .world-mid  { background-image: url('assets/world/mid-day.webp'); }
+body[data-theme="day"] .world-near { background-image: url('assets/world/near-day.webp'); }
+
+/* The painted art is lit warmly; pull the night set toward moonlight. */
+body[data-theme="night"] .world, body:not([data-theme]) .world { filter: brightness(0.82) saturate(0.9); }
+
+/* While a question is on screen the scenery steps back so the text and
+   answer buttons stay the clearest thing on the page. */
+body[data-theme="day"][data-screen="gameScreen"] .world { opacity: 0.55; }
+/* At night fading would let the bright WebGL ground show through and wash
+   the scene out, so darken the layers instead of making them transparent. */
+body[data-theme="night"][data-screen="gameScreen"] .world,
+body:not([data-theme])[data-screen="gameScreen"] .world { filter: brightness(0.5) saturate(0.85); }
+
 .overlay {
   position: fixed;
   top: 0; left: 0;

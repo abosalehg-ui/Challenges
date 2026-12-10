@@ -3,7 +3,7 @@
 // ============================================================
 // CACHE_NAME must be bumped on every release that changes any cached asset,
 // and ASSETS must list every deployable file (checked by scripts/validate-sw.mjs)
-const CACHE_NAME = 'mind-challenge-v13';
+const CACHE_NAME = 'mind-challenge-v14';
 const ASSETS = [
   './',
   './index.html',
@@ -38,7 +38,13 @@ const ASSETS = [
   './icons/icon-512.png',
   './icons/icon-512-maskable.png',
   './icons/favicon.png',
-  './icons/emblem.webp'
+  './icons/emblem.webp',
+  './assets/world/far-night.webp',
+  './assets/world/mid-night.webp',
+  './assets/world/near-night.webp',
+  './assets/world/far-day.webp',
+  './assets/world/mid-day.webp',
+  './assets/world/near-day.webp'
 ];
 
 // Icons and the heavier Latin font subsets may fail without breaking the
@@ -57,7 +63,13 @@ const OPTIONAL = new Set([
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-512-maskable.png',
-  './icons/favicon.png'
+  './icons/favicon.png',
+  './assets/world/far-night.webp',
+  './assets/world/mid-night.webp',
+  './assets/world/near-night.webp',
+  './assets/world/far-day.webp',
+  './assets/world/mid-day.webp',
+  './assets/world/near-day.webp'
 ]);
 
 self.addEventListener('install', (event) => {

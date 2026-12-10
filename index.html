@@ -17,6 +17,12 @@
 <body>
 
 <canvas id="three-canvas" aria-hidden="true"></canvas>
+<!-- Painted parallax layers (assets/world) between the WebGL sky and the UI -->
+<div class="world" aria-hidden="true">
+  <div class="world-layer world-far"></div>
+  <div class="world-layer world-mid"></div>
+  <div class="world-layer world-near"></div>
+</div>
 <div class="overlay" aria-hidden="true"></div>
 
 <!-- Top bar: always-reachable controls (sound, theme, pause, home) -->

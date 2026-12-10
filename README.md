@@ -100,6 +100,8 @@ Challenges/
 ├── manifest.json       # إعدادات PWA
 ├── sw.js               # Service Worker للعمل offline
 ├── package.json        # سكربتات التطوير فقط (لا تبعيات)
+├── assets/
+│   └── world/          # طبقات الصحراء المرسومة (ليلي/نهاري) — مولّدة بـ Higgsfield
 ├── js/
 │   ├── utils.js        # دوال نقية مشتركة (عشوائية، اختيار الأسئلة، التسجيل)
 │   ├── round.js        # آلة أطوار الجولة (بلا DOM، قابلة للاختبار)
