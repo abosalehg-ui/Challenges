@@ -65,23 +65,28 @@
 
     <div class="modes-grid">
       <button class="mode-btn" id="btnClassic" data-action="chooseMode" data-arg="classic">
-        <span class="mode-label">🎯 كلاسيكي</span>
+        <img class="gi gi-mode" src="assets/icons/mode-classic.webp" alt="" aria-hidden="true" width="40" height="40" decoding="async" data-fallback="🎯">
+        <span class="mode-label">كلاسيكي</span>
         <span class="mode-meta">اختر مستواك • جولة كاملة</span>
       </button>
       <button class="mode-btn" id="btnDaily" data-action="chooseMode" data-arg="daily">
-        <span class="mode-label">📅 تحدي اليوم</span>
+        <img class="gi gi-mode" src="assets/icons/mode-daily.webp" alt="" aria-hidden="true" width="40" height="40" decoding="async" data-fallback="📅">
+        <span class="mode-label">تحدي اليوم</span>
         <span class="mode-meta">10 أسئلة تتغير كل يوم</span>
       </button>
       <button class="mode-btn" id="btnCategory" data-action="chooseMode" data-arg="category">
-        <span class="mode-label">🗂️ حسب الفئة</span>
+        <img class="gi gi-mode" src="assets/icons/mode-category.webp" alt="" aria-hidden="true" width="40" height="40" decoding="async" data-fallback="🗂️">
+        <span class="mode-label">حسب الفئة</span>
         <span class="mode-meta">العب في مجال تختاره</span>
       </button>
       <button class="mode-btn" id="btnSurvival" data-action="chooseMode" data-arg="survival">
-        <span class="mode-label">🛡️ البقاء</span>
+        <img class="gi gi-mode" src="assets/icons/mode-survival.webp" alt="" aria-hidden="true" width="40" height="40" decoding="async" data-fallback="🛡️">
+        <span class="mode-label">البقاء</span>
         <span class="mode-meta">صعوبة متصاعدة • خطأ واحد ينهي الجولة</span>
       </button>
       <button class="mode-btn" id="btnTimeattack" data-action="chooseMode" data-arg="timeattack">
-        <span class="mode-label">⏱️ ضد الساعة</span>
+        <img class="gi gi-mode" src="assets/icons/mode-timeattack.webp" alt="" aria-hidden="true" width="40" height="40" decoding="async" data-fallback="⏱️">
+        <span class="mode-label">ضد الساعة</span>
         <span class="mode-meta">أكبر عدد إجابات صحيحة في دقيقتين</span>
       </button>
     </div>
@@ -98,7 +103,7 @@
     <h2 class="section-title">اختر مستوى التحدي</h2>
     <div class="difficulty-list">
       <button class="difficulty-btn" data-action="chooseDifficulty" data-arg="easy" aria-label="مستوى سهل">
-        <div class="difficulty-icon">🟢</div>
+        <div class="difficulty-icon" aria-hidden="true"><img class="gi" src="assets/icons/diff-easy.webp" alt="" width="56" height="56" decoding="async" data-fallback="🟢"></div>
         <div class="difficulty-info">
           <div class="difficulty-label">سهل</div>
           <div class="difficulty-record" id="record-easy"></div>
@@ -106,7 +111,7 @@
         </div>
       </button>
       <button class="difficulty-btn" data-action="chooseDifficulty" data-arg="medium" aria-label="مستوى متوسط">
-        <div class="difficulty-icon">🟡</div>
+        <div class="difficulty-icon" aria-hidden="true"><img class="gi" src="assets/icons/diff-medium.webp" alt="" width="56" height="56" decoding="async" data-fallback="🟡"></div>
         <div class="difficulty-info">
           <div class="difficulty-label">متوسط</div>
           <div class="difficulty-record" id="record-medium"></div>
@@ -114,7 +119,7 @@
         </div>
       </button>
       <button class="difficulty-btn" data-action="chooseDifficulty" data-arg="hard" aria-label="مستوى صعب">
-        <div class="difficulty-icon">🔴</div>
+        <div class="difficulty-icon" aria-hidden="true"><img class="gi" src="assets/icons/diff-hard.webp" alt="" width="56" height="56" decoding="async" data-fallback="🔴"></div>
         <div class="difficulty-info">
           <div class="difficulty-label">صعب</div>
           <div class="difficulty-record" id="record-hard"></div>

@@ -318,9 +318,37 @@ function showScreen(id) {
   el.focus({ preventScroll: true });
 }
 
-function showToast(text, type = 'success') {
+// ============================================================
+// GAME ICONS — painted icons (assets/icons, generated with Higgsfield) that
+// replace emoji in the prominent places. Each <img> carries its emoji in
+// data-fallback; if the file can't load, the capture-phase listener in init()
+// swaps the emoji back in, so nothing ever renders as a broken image.
+// ============================================================
+const ICON_DIR = 'assets/icons/';
+function gameIcon(key, fallback, cls = '') {
+  const img = document.createElement('img');
+  img.className = 'gi' + (cls ? ' ' + cls : '');
+  img.src = `${ICON_DIR}${key}.webp`;
+  img.alt = '';
+  img.setAttribute('aria-hidden', 'true');
+  img.decoding = 'async';
+  img.dataset.fallback = fallback;
+  return img;
+}
+function restoreIconFallback(e) {
+  const img = e.target;
+  if (!(img instanceof HTMLImageElement) || !img.classList.contains('gi')) return;
+  const span = document.createElement('span');
+  span.className = 'gi-fallback';
+  span.setAttribute('aria-hidden', 'true');
+  span.textContent = img.dataset.fallback || '';
+  img.replaceWith(span);
+}
+
+function showToast(text, type = 'success', iconKey = null, iconFallback = '') {
   const toast = $('shareToast');
   toast.textContent = text;
+  if (iconKey) toast.prepend(gameIcon(iconKey, iconFallback, 'gi-toast'));
   toast.dataset.type = type;
   toast.classList.add('visible');
   clearTimeout(showToast._t);
@@ -452,7 +480,7 @@ function renderCategoryScreen() {
     const icon = document.createElement('div');
     icon.className = 'difficulty-icon';
     icon.setAttribute('aria-hidden', 'true');
-    icon.textContent = meta.icon;
+    icon.appendChild(gameIcon(`cat-${key}`, meta.icon));
     const info = document.createElement('div');
     info.className = 'difficulty-info';
     const label = document.createElement('div');
@@ -600,7 +628,8 @@ function showQuestion() {
   const badge = $('categoryBadge');
   const cc = categoriesMeta[q.cat] || { icon: '❓', label: q.cat };
   badge.className = `category-badge cat-${q.cat}`;
-  badge.textContent = `${cc.icon} ${cc.label}`;
+  badge.textContent = cc.label;
+  if (categoriesMeta[q.cat]) badge.prepend(gameIcon(`cat-${q.cat}`, cc.icon, 'gi-badge'));
 
   // Answers
   const grid = $('answersGrid');
@@ -1142,7 +1171,7 @@ function tryUnlock(id) {
     const ach = ACHIEVEMENTS.find(a => a.id === id);
     if (ach) {
       audio.play('achieve');
-      showToast(`🏅 إنجاز جديد: ${ach.label}`, 'achieve');
+      showToast(`إنجاز جديد: ${ach.label}`, 'achieve', `ach-${ach.id}`, '🏅');
     }
   }
 }
@@ -1158,7 +1187,16 @@ function renderAchievements() {
     item.className = 'achievement-item' + (isUnlocked ? ' unlocked' : '');
     const icon = document.createElement('div');
     icon.className = 'achievement-icon';
-    icon.textContent = isUnlocked ? a.icon : '🔒';
+    icon.setAttribute('aria-hidden', 'true');
+    // Locked badges show the art greyed out under a padlock, so a player can
+    // see what they are working towards.
+    icon.appendChild(gameIcon(`ach-${a.id}`, isUnlocked ? a.icon : '🔒'));
+    if (!isUnlocked) {
+      const lock = document.createElement('span');
+      lock.className = 'achievement-lock';
+      lock.textContent = '🔒';
+      icon.appendChild(lock);
+    }
     const info = document.createElement('div');
     info.className = 'achievement-info';
     const label = document.createElement('div');
@@ -1532,7 +1570,7 @@ function refreshStartScreen() {
   const dailyBtn = $('btnDaily');
   if (dailyBtn) {
     dailyBtn.classList.toggle('completed', dailyDone);
-    setModeLabel('btnDaily', dailyDone ? `✅ تحدي اليوم (${Storage.getDailyScore()})` : '📅 تحدي اليوم');
+    setModeLabel('btnDaily', dailyDone ? `✅ تحدي اليوم (${Storage.getDailyScore()})` : 'تحدي اليوم');
   }
   const streak = Storage.getDailyStreak();
   const ds = $('dailyStreak');
@@ -1547,9 +1585,9 @@ function refreshStartScreen() {
 
   // Surface arcade-mode personal bests on their buttons as a target to beat
   const survivalBest = Storage.getBoardBest('survival');
-  setModeLabel('btnSurvival', survivalBest ? `🛡️ البقاء (${survivalBest})` : '🛡️ البقاء');
+  setModeLabel('btnSurvival', survivalBest ? `البقاء (${survivalBest})` : 'البقاء');
   const timeBest = Storage.getBoardBest('timeattack');
-  setModeLabel('btnTimeattack', timeBest ? `⏱️ ضد الساعة (${timeBest})` : '⏱️ ضد الساعة');
+  setModeLabel('btnTimeattack', timeBest ? `ضد الساعة (${timeBest})` : 'ضد الساعة');
 }
 
 // ============================================================
@@ -1586,6 +1624,13 @@ async function init() {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { if (inRound()) pauseGame(); }
     else audio.resume();
+  });
+
+  // Image 'error' events don't bubble, so listen in the capture phase. Icons
+  // in the static HTML may have failed before this ran: sweep those too.
+  document.addEventListener('error', restoreIconFallback, true);
+  document.querySelectorAll('img.gi').forEach((img) => {
+    if (img.complete && img.naturalWidth === 0) restoreIconFallback({ target: img });
   });
 
   if (typeof Scene !== 'undefined' && Scene.init) Scene.init();

@@ -3,7 +3,7 @@
 // ============================================================
 // CACHE_NAME must be bumped on every release that changes any cached asset,
 // and ASSETS must list every deployable file (checked by scripts/validate-sw.mjs)
-const CACHE_NAME = 'mind-challenge-v14';
+const CACHE_NAME = 'mind-challenge-v15';
 const ASSETS = [
   './',
   './index.html',
@@ -44,7 +44,37 @@ const ASSETS = [
   './assets/world/near-night.webp',
   './assets/world/far-day.webp',
   './assets/world/mid-day.webp',
-  './assets/world/near-day.webp'
+  './assets/world/near-day.webp',
+  './assets/icons/ach-category_explorer.webp',
+  './assets/icons/ach-category_perfect.webp',
+  './assets/icons/ach-daily_player.webp',
+  './assets/icons/ach-first_game.webp',
+  './assets/icons/ach-hard_master.webp',
+  './assets/icons/ach-no_help.webp',
+  './assets/icons/ach-perfect_round.webp',
+  './assets/icons/ach-score_1000.webp',
+  './assets/icons/ach-score_2000.webp',
+  './assets/icons/ach-speedster.webp',
+  './assets/icons/ach-streak_10.webp',
+  './assets/icons/ach-streak_5.webp',
+  './assets/icons/ach-survivor_10.webp',
+  './assets/icons/ach-survivor_25.webp',
+  './assets/icons/ach-time_racer.webp',
+  './assets/icons/cat-all.webp',
+  './assets/icons/cat-general.webp',
+  './assets/icons/cat-history.webp',
+  './assets/icons/cat-islamic.webp',
+  './assets/icons/cat-literature.webp',
+  './assets/icons/cat-puzzle.webp',
+  './assets/icons/cat-science.webp',
+  './assets/icons/diff-easy.webp',
+  './assets/icons/diff-hard.webp',
+  './assets/icons/diff-medium.webp',
+  './assets/icons/mode-category.webp',
+  './assets/icons/mode-classic.webp',
+  './assets/icons/mode-daily.webp',
+  './assets/icons/mode-survival.webp',
+  './assets/icons/mode-timeattack.webp'
 ];
 
 // Icons and the heavier Latin font subsets may fail without breaking the
@@ -69,7 +99,37 @@ const OPTIONAL = new Set([
   './assets/world/near-night.webp',
   './assets/world/far-day.webp',
   './assets/world/mid-day.webp',
-  './assets/world/near-day.webp'
+  './assets/world/near-day.webp',
+  './assets/icons/ach-category_explorer.webp',
+  './assets/icons/ach-category_perfect.webp',
+  './assets/icons/ach-daily_player.webp',
+  './assets/icons/ach-first_game.webp',
+  './assets/icons/ach-hard_master.webp',
+  './assets/icons/ach-no_help.webp',
+  './assets/icons/ach-perfect_round.webp',
+  './assets/icons/ach-score_1000.webp',
+  './assets/icons/ach-score_2000.webp',
+  './assets/icons/ach-speedster.webp',
+  './assets/icons/ach-streak_10.webp',
+  './assets/icons/ach-streak_5.webp',
+  './assets/icons/ach-survivor_10.webp',
+  './assets/icons/ach-survivor_25.webp',
+  './assets/icons/ach-time_racer.webp',
+  './assets/icons/cat-all.webp',
+  './assets/icons/cat-general.webp',
+  './assets/icons/cat-history.webp',
+  './assets/icons/cat-islamic.webp',
+  './assets/icons/cat-literature.webp',
+  './assets/icons/cat-puzzle.webp',
+  './assets/icons/cat-science.webp',
+  './assets/icons/diff-easy.webp',
+  './assets/icons/diff-hard.webp',
+  './assets/icons/diff-medium.webp',
+  './assets/icons/mode-category.webp',
+  './assets/icons/mode-classic.webp',
+  './assets/icons/mode-daily.webp',
+  './assets/icons/mode-survival.webp',
+  './assets/icons/mode-timeattack.webp'
 ]);
 
 self.addEventListener('install', (event) => {

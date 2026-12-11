@@ -348,6 +348,12 @@ body[data-screen="gameScreen"] #btnPause { display: flex; }
   min-height: 76px;
   text-align: center;
 }
+/* ---- painted game icons (assets/icons) ---- */
+.gi { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3)); }
+.gi-mode { width: 40px; height: 40px; margin-bottom: 2px; }
+.gi-badge { display: inline-block; width: 1.6em; height: 1.6em; vertical-align: middle; margin-inline-end: 6px; filter: none; }
+.gi-toast { display: inline-block; width: 2em; height: 2em; vertical-align: middle; margin-inline-end: 8px; }
+.gi-fallback { line-height: 1; }
 .mode-label { font-size: 1.05rem; font-weight: 800; line-height: 1.2; }
 /* The rules of each mode used to exist only inside aria-label, so a sighted
    player could not learn that one mistake ends a survival round until it did. */
@@ -441,7 +447,7 @@ body[data-theme="day"] .mode-btn.completed { background: linear-gradient(135deg,
   box-shadow: 0 8px 24px rgba(0,0,0,0.3);
 }
 .difficulty-btn:focus-visible { outline: 3px solid var(--gold-bright); outline-offset: 3px; }
-.difficulty-icon { font-size: 2.5rem; }
+.difficulty-icon { font-size: 2.5rem; width: 56px; height: 56px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
 .difficulty-info { flex: 1; }
 .difficulty-label { font-size: 1.2rem; font-weight: 800; color: var(--gold-bright); }
 .difficulty-meta { font-size: 0.85rem; color: var(--sand); opacity: 0.85; margin-top: 2px; }
@@ -464,7 +470,7 @@ body[data-theme="day"] .mode-btn.completed { background: linear-gradient(135deg,
   gap: 8px;
   padding: 14px 10px;
 }
-.category-grid .difficulty-icon { font-size: 2rem; }
+.category-grid .difficulty-icon { font-size: 2rem; width: 48px; height: 48px; }
 .category-grid .difficulty-label { font-size: 1rem; }
 .category-grid .difficulty-btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
 
@@ -972,7 +978,13 @@ body[data-theme="day"] .btn-share { background: rgba(0,0,0,0.06); border-color: 
   border-color: var(--gold);
   box-shadow: 0 4px 16px rgba(212,160,23,0.2);
 }
-.achievement-icon { font-size: 2rem; width: 44px; text-align: center; }
+.achievement-icon { font-size: 2rem; width: 48px; height: 48px; flex-shrink: 0; position: relative; display: flex; align-items: center; justify-content: center; }
+.achievement-item:not(.unlocked) .achievement-icon .gi { filter: grayscale(1) brightness(0.7); }
+.achievement-lock {
+  position: absolute; bottom: -4px; left: -4px;
+  font-size: 0.95rem; line-height: 1;
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,0.6));
+}
 .achievement-info { flex: 1; }
 .achievement-label { font-weight: 800; color: var(--gold-bright); font-size: 1rem; }
 .achievement-desc { font-size: 0.82rem; color: var(--sand); margin-top: 2px; }
@@ -1337,7 +1349,7 @@ body[data-reduced-motion="1"] *::after {
   .difficulty-btn { padding: 14px 12px; }
   .difficulty-label { font-size: 1.05rem; }
   .section-title { font-size: 1.5rem; }
-  .achievement-icon { font-size: 1.6rem; width: 36px; }
+  .achievement-icon { font-size: 1.6rem; width: 42px; height: 42px; }
   .achievement-label { font-size: 0.92rem; }
   .achievement-desc { font-size: 0.76rem; }
   .game-container { padding: 14px; }
