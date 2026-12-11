@@ -36,7 +36,7 @@
 <!-- PAUSE OVERLAY -->
 <div class="pause-overlay" id="pauseOverlay" role="dialog" aria-modal="true" aria-label="اللعبة متوقفة">
   <div class="pause-card">
-    <div class="pause-icon" aria-hidden="true">⏸️</div>
+    <div class="pause-icon" aria-hidden="true"><img class="gi owl-pause" src="assets/owl/owl-thinking.webp" alt="" width="120" height="120" decoding="async" loading="lazy" data-fallback="⏸️"></div>
     <h2 class="pause-title">الجولة متوقفة</h2>
     <p class="pause-hint">العداد متوقف — خذ وقتك.</p>
     <button class="btn-result btn-retry" id="btnResume" data-action="resumeGame">▶️ متابعة</button>
@@ -167,7 +167,7 @@
     <div class="answers-grid" id="answersGrid" role="group" aria-label="خيارات الإجابة"></div>
 
     <div class="explanation-card" id="explanationCard">
-      <div class="explanation-icon" aria-hidden="true">💡</div>
+      <div class="explanation-icon" id="explanationOwl" aria-hidden="true">💡</div>
       <div class="explanation-text" id="explanationText"></div>
       <button class="explanation-next" data-action="advanceQuestion" aria-label="الانتقال للسؤال التالي">التالي ←</button>
     </div>
@@ -207,7 +207,8 @@
 
   <!-- REVIEW SCREEN -->
   <div class="screen" id="reviewScreen" role="region" aria-label="مراجعة الأخطاء">
-    <h2 class="section-title">📝 مراجعة الأخطاء</h2>
+    <img class="gi owl-review" src="assets/owl/owl-reading.webp" alt="" aria-hidden="true" width="96" height="96" decoding="async" loading="lazy" data-fallback="📝">
+    <h2 class="section-title">مراجعة الأخطاء</h2>
     <div class="list-container" id="reviewList"></div>
     <button class="btn-secondary" data-action="backToResults" style="margin-top: 14px;">← رجوع للنتيجة</button>
   </div>

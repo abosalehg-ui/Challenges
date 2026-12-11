@@ -325,10 +325,11 @@ function showScreen(id) {
 // swaps the emoji back in, so nothing ever renders as a broken image.
 // ============================================================
 const ICON_DIR = 'assets/icons/';
-function gameIcon(key, fallback, cls = '') {
+const OWL_DIR = 'assets/owl/';
+function gameIcon(key, fallback, cls = '', dir = ICON_DIR) {
   const img = document.createElement('img');
   img.className = 'gi' + (cls ? ' ' + cls : '');
-  img.src = `${ICON_DIR}${key}.webp`;
+  img.src = `${dir}${key}.webp`;
   img.alt = '';
   img.setAttribute('aria-hidden', 'true');
   img.decoding = 'async';
@@ -343,6 +344,22 @@ function restoreIconFallback(e) {
   span.setAttribute('aria-hidden', 'true');
   span.textContent = img.dataset.fallback || '';
   img.replaceWith(span);
+}
+
+// ---- The owl sage (assets/owl) ----
+// Reactions shown in the explanation card. Preloaded once a round starts so
+// the first reaction doesn't pop in late.
+const OWL_MOODS = ['happy', 'excited', 'sad', 'surprised'];
+const OWL_FALLBACK = { happy: '😊', excited: '🤩', sad: '😔', surprised: '😮' };
+function preloadOwl() {
+  if (preloadOwl.done) return;
+  preloadOwl.done = true;
+  OWL_MOODS.forEach((m) => { const i = new Image(); i.src = `${OWL_DIR}owl-${m}.webp`; });
+}
+function setOwlMood(mood) {
+  const slot = $('explanationOwl');
+  if (!slot) return;
+  slot.replaceChildren(gameIcon(`owl-${mood}`, OWL_FALLBACK[mood] || '💡', 'owl-react', OWL_DIR));
 }
 
 function showToast(text, type = 'success', iconKey = null, iconFallback = '') {
@@ -595,6 +612,7 @@ function startGameNow() {
   $('timerBar').style.width = '100%';
   $('timerText').textContent = total;
 
+  preloadOwl();
   showScreen('gameScreen');
   Round.begin(PHASE.PRESENTING, ROUND_INTRO_MS, beginRound);
 }
@@ -829,12 +847,15 @@ function selectAnswer(idx) {
     return;
   }
 
-  showExplanation(q);
+  // The owl cheers harder once a streak is going.
+  const mood = idx !== q.c ? 'sad' : (gameState.streak >= 3 ? 'excited' : 'happy');
+  showExplanation(q, mood);
 }
 
-function showExplanation(q) {
+function showExplanation(q, mood = 'happy') {
   const card = $('explanationCard');
   if (!card) return advanceQuestion();
+  setOwlMood(mood);
   $('explanationText').textContent = q.e || 'لا يوجد شرح إضافي.';
   card.classList.add('visible');
 }
@@ -866,7 +887,7 @@ function timeUp() {
   gameState.mistakes.push({ q: q.q, cat: q.cat, correct: q.a[q.c], chosen: null, e: q.e });
   if (gameState.mode === 'survival') gameState.eliminated = true;
 
-  showExplanation(q);
+  showExplanation(q, 'surprised');
 }
 
 // ============================================================
@@ -1020,24 +1041,26 @@ function endGame() {
   }
 
   // Result UI
-  let emoji, title;
+  // `tier` picks the owl illustration: legendary / great / good / retry.
+  let emoji, title, tier;
+  const n = gameState.correctCount;
   if (gameState.mode === 'survival') {
     emoji = '🛡️';
-    title = gameState.correctCount > 0
-      ? `صمدت لـ ${gameState.correctCount} إجابة صحيحة!`
-      : 'حاول الصمود أكثر!';
+    title = n > 0 ? `صمدت لـ ${n} إجابة صحيحة!` : 'حاول الصمود أكثر!';
+    tier = n >= 25 ? 'legendary' : n >= 10 ? 'great' : n >= 1 ? 'good' : 'retry';
   } else if (gameState.mode === 'timeattack') {
     emoji = '⏱️';
-    title = `${gameState.correctCount} إجابة صحيحة في دقيقتين!`;
+    title = `${n} إجابة صحيحة في دقيقتين!`;
+    tier = n >= 20 ? 'legendary' : n >= 12 ? 'great' : n >= 6 ? 'good' : 'retry';
   } else {
-    const ratio = gameState.correctCount / (totalAsked || 1);
-    if (ratio >= 0.9) { emoji = '🏆'; title = 'أداء أسطوري!'; }
-    else if (ratio >= 0.7) { emoji = '⭐'; title = 'أحسنت!'; }
-    else if (ratio >= 0.5) { emoji = '👍'; title = 'جيد!'; }
-    else { emoji = '💪'; title = 'حاول مجدداً!'; }
+    const ratio = n / (totalAsked || 1);
+    if (ratio >= 0.9) { emoji = '🏆'; title = 'أداء أسطوري!'; tier = 'legendary'; }
+    else if (ratio >= 0.7) { emoji = '⭐'; title = 'أحسنت!'; tier = 'great'; }
+    else if (ratio >= 0.5) { emoji = '👍'; title = 'جيد!'; tier = 'good'; }
+    else { emoji = '💪'; title = 'حاول مجدداً!'; tier = 'retry'; }
   }
 
-  $('resultEmoji').textContent = emoji;
+  $('resultEmoji').replaceChildren(gameIcon(`result-${tier}`, emoji, 'owl-result', OWL_DIR));
   $('resultTitle').textContent = title;
   $('resultScore').textContent = score;
   $('statCorrect').textContent = `${gameState.correctCount}/${totalAsked}`;

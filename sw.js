@@ -3,7 +3,7 @@
 // ============================================================
 // CACHE_NAME must be bumped on every release that changes any cached asset,
 // and ASSETS must list every deployable file (checked by scripts/validate-sw.mjs)
-const CACHE_NAME = 'mind-challenge-v15';
+const CACHE_NAME = 'mind-challenge-v16';
 const ASSETS = [
   './',
   './index.html',
@@ -74,7 +74,17 @@ const ASSETS = [
   './assets/icons/mode-classic.webp',
   './assets/icons/mode-daily.webp',
   './assets/icons/mode-survival.webp',
-  './assets/icons/mode-timeattack.webp'
+  './assets/icons/mode-timeattack.webp',
+  './assets/owl/owl-excited.webp',
+  './assets/owl/owl-happy.webp',
+  './assets/owl/owl-reading.webp',
+  './assets/owl/owl-sad.webp',
+  './assets/owl/owl-surprised.webp',
+  './assets/owl/owl-thinking.webp',
+  './assets/owl/result-good.webp',
+  './assets/owl/result-great.webp',
+  './assets/owl/result-legendary.webp',
+  './assets/owl/result-retry.webp'
 ];
 
 // Icons and the heavier Latin font subsets may fail without breaking the
@@ -129,7 +139,17 @@ const OPTIONAL = new Set([
   './assets/icons/mode-classic.webp',
   './assets/icons/mode-daily.webp',
   './assets/icons/mode-survival.webp',
-  './assets/icons/mode-timeattack.webp'
+  './assets/icons/mode-timeattack.webp',
+  './assets/owl/owl-excited.webp',
+  './assets/owl/owl-happy.webp',
+  './assets/owl/owl-reading.webp',
+  './assets/owl/owl-sad.webp',
+  './assets/owl/owl-surprised.webp',
+  './assets/owl/owl-thinking.webp',
+  './assets/owl/result-good.webp',
+  './assets/owl/result-great.webp',
+  './assets/owl/result-legendary.webp',
+  './assets/owl/result-retry.webp'
 ]);
 
 self.addEventListener('install', (event) => {
