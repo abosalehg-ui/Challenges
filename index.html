@@ -27,10 +27,10 @@
 
 <!-- Top bar: always-reachable controls (sound, theme, pause, home) -->
 <div class="top-bar">
-  <button class="icon-btn" id="btnMute" data-action="toggleMute" aria-label="كتم الصوت" aria-pressed="false" title="كتم/تشغيل الصوت">🔊</button>
-  <button class="icon-btn" id="btnTheme" data-action="toggleTheme" aria-label="تبديل السمة" title="تبديل السمة">🌙</button>
-  <button class="icon-btn" id="btnPause" data-action="togglePause" aria-label="إيقاف مؤقت" title="إيقاف مؤقت">⏸️</button>
-  <button class="icon-btn" id="btnBack" data-action="requestExit" aria-label="العودة للقائمة" title="القائمة الرئيسية">🏠</button>
+  <button class="icon-btn" id="btnMute" data-action="toggleMute" aria-label="كتم الصوت" aria-pressed="false" title="كتم/تشغيل الصوت"><img class="gi gi-bar" src="assets/ui/sound-on.webp" alt="" aria-hidden="true" width="24" height="24" decoding="async" data-fallback="🔊"></button>
+  <button class="icon-btn" id="btnTheme" data-action="toggleTheme" aria-label="تبديل السمة" title="تبديل السمة"><img class="gi gi-bar" src="assets/ui/moon.webp" alt="" aria-hidden="true" width="24" height="24" decoding="async" data-fallback="🌙"></button>
+  <button class="icon-btn" id="btnPause" data-action="togglePause" aria-label="إيقاف مؤقت" title="إيقاف مؤقت"><img class="gi gi-bar" src="assets/ui/pause.webp" alt="" aria-hidden="true" width="24" height="24" decoding="async" data-fallback="⏸️"></button>
+  <button class="icon-btn" id="btnBack" data-action="requestExit" aria-label="العودة للقائمة" title="القائمة الرئيسية"><img class="gi gi-bar" src="assets/ui/home.webp" alt="" aria-hidden="true" width="24" height="24" decoding="async" data-fallback="🏠"></button>
 </div>
 
 <!-- PAUSE OVERLAY -->
@@ -44,7 +44,7 @@
   </div>
 </div>
 
-<div class="streak-display" id="streakDisplay" aria-live="polite">🔥 سلسلة: <span id="streakCount">0</span></div>
+<div class="streak-display" id="streakDisplay" aria-live="polite"><img class="gi streak-flame" id="streakFlame" src="assets/fx/flame-1.webp" alt="" aria-hidden="true" width="40" height="40" decoding="async" data-fallback="🔥"> سلسلة: <span id="streakCount">0</span></div>
 <div class="bonus-popup" id="bonusPopup" aria-hidden="true"></div>
 <div class="particles-container" id="particles" aria-hidden="true"></div>
 
@@ -148,7 +148,8 @@
       <div class="question-counter" id="questionCounter" aria-live="off">1 / 15</div>
     </div>
 
-    <div class="timer-container" aria-label="العداد الزمني">
+    <div class="timer-container" id="timerContainer" aria-label="العداد الزمني">
+      <img class="gi timer-lantern" src="assets/fx/lantern.webp" alt="" aria-hidden="true" width="44" height="44" decoding="async" data-fallback="⏳">
       <div class="timer-text" id="timerText" aria-live="off">15</div>
       <div class="timer-bar-bg">
         <div class="timer-bar" id="timerBar"></div>

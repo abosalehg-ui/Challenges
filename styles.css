@@ -354,6 +354,7 @@ body[data-screen="gameScreen"] #btnPause { display: flex; }
 .gi-badge { display: inline-block; width: 1.6em; height: 1.6em; vertical-align: middle; margin-inline-end: 6px; filter: none; }
 .gi-toast { display: inline-block; width: 2em; height: 2em; vertical-align: middle; margin-inline-end: 8px; }
 .gi-fallback { line-height: 1; }
+.gi-bar { width: 24px; height: 24px; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.45)); }
 .mode-label { font-size: 1.05rem; font-weight: 800; line-height: 1.2; }
 /* The rules of each mode used to exist only inside aria-label, so a sighted
    player could not learn that one mistake ends a survival round until it did. */
@@ -523,9 +524,13 @@ body[data-theme="day"] .mode-btn.completed { background: linear-gradient(135deg,
 
 .timer-container {
   width: 100%;
-  margin-bottom: 18px;
+  margin-bottom: 14px;
   position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
+.timer-container .timer-bar-bg { flex: 1; }
 .timer-bar-bg {
   width: 100%;
   height: 8px;
@@ -549,13 +554,37 @@ body[data-theme="day"] .mode-btn.completed { background: linear-gradient(135deg,
   50% { opacity: 0.6; }
 }
 .timer-text {
-  position: absolute;
-  top: -26px;
-  left: 50%;
-  transform: translateX(-50%);
+  min-width: 2ch;
+  text-align: center;
   font-size: 1.05rem;
   font-weight: 700;
   color: var(--sand-light);
+  font-variant-numeric: tabular-nums;
+}
+/* The lantern sits beside the clock: calm, then flickering, then pulsing
+   red in the last seconds. */
+.timer-lantern {
+  width: 28px; height: 28px;
+  flex-shrink: 0;
+  transform-origin: 50% 0;
+}
+.timer-container[data-phase="warning"] .timer-lantern { animation: lanternSwing 1.4s ease-in-out infinite; }
+.timer-container[data-phase="danger"] .timer-lantern {
+  animation: lanternSwing 0.5s ease-in-out infinite, lanternGlow 0.5s ease-in-out infinite;
+}
+.timer-container[data-phase="danger"] .timer-text { color: #FF6B6B; animation: timerBeat 0.5s ease-in-out infinite; }
+body[data-theme="day"] .timer-container[data-phase="danger"] .timer-text { color: #B3261E; }
+@keyframes lanternSwing {
+  0%, 100% { transform: rotate(-7deg); }
+  50% { transform: rotate(7deg); }
+}
+@keyframes lanternGlow {
+  0%, 100% { filter: drop-shadow(0 0 2px rgba(255,80,60,0.4)); }
+  50% { filter: drop-shadow(0 0 10px rgba(255,80,60,0.95)) brightness(1.25); }
+}
+@keyframes timerBeat {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.3); }
 }
 
 .question-row {
@@ -623,24 +652,29 @@ body[data-theme="day"] .cat-literature { color: #7A2E7A; }
 body[data-theme="day"] .btn-fifty { background: linear-gradient(135deg, var(--accent-teal), #044A4C); }
 .btn-fifty:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
 
+/* Parchment card (Phase 5): a painted frame drawn with border-image, so the
+   gold corners keep their size while the straight edges and the parchment
+   stretch to any question length. The text is dark ink in both themes. */
 .question-card {
   width: 100%;
-  background: var(--card-bg);
-  backdrop-filter: blur(20px);
-  border: 1px solid var(--card-border);
+  border: 40px solid transparent;
+  border-image: url("assets/ui/card-frame.webp") 180 fill / 40px stretch;
+  /* Shows if the frame image cannot load, so the dark text stays readable. */
+  background: #F1E2B8 padding-box;
   border-radius: 22px;
-  padding: 24px 22px;
+  padding: 2px 6px;
   margin-bottom: 14px;
   text-align: center;
-  box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+  filter: drop-shadow(0 16px 30px rgba(0,0,0,0.38));
 }
 .question-text {
   font-family: 'Amiri', 'Noto Naskh Arabic', 'Times New Roman', serif;
   font-size: 1.3rem;
   line-height: 1.85;
-  color: var(--text);
-  font-weight: 400;
+  color: #3A2210;
+  font-weight: 700;
 }
+body[data-theme="night"] .question-card { filter: drop-shadow(0 16px 34px rgba(0,0,0,0.55)) brightness(0.94); }
 
 .answers-grid {
   width: 100%;
@@ -828,6 +862,19 @@ body[data-theme="day"] .answer-btn.wrong { background: rgba(179,38,30,0.14) !imp
   box-shadow: 0 4px 20px rgba(255,107,53,0.5);
   color: #fff;
   pointer-events: none;
+}
+@media (max-width: 560px) {
+  .streak-display { top: calc(64px + env(safe-area-inset-top)); }
+}
+.streak-display { display: flex; align-items: center; gap: 4px; padding-inline-start: 14px; }
+.streak-flame { width: 30px; height: 30px; margin-top: -8px; transition: transform 0.3s; transform-origin: 50% 90%; animation: flameFlicker 0.9s ease-in-out infinite; }
+.streak-display[data-tier="2"] .streak-flame { transform: scale(1.25); }
+.streak-display[data-tier="3"] .streak-flame { transform: scale(1.5); }
+.streak-display[data-tier="2"] { box-shadow: 0 4px 26px rgba(255,140,40,0.7); }
+.streak-display[data-tier="3"] { box-shadow: 0 0 34px rgba(255,200,60,0.85), 0 4px 20px rgba(255,107,53,0.6); }
+@keyframes flameFlicker {
+  0%, 100% { filter: drop-shadow(0 0 3px rgba(255,170,40,0.7)); }
+  50% { filter: drop-shadow(0 0 8px rgba(255,200,60,1)) brightness(1.1); }
 }
 .streak-display.visible {
   opacity: 1;
@@ -1193,6 +1240,12 @@ input.setting-toggle:checked + .toggle-switch::after {
   pointer-events: none;
   overflow: hidden;
 }
+.fx-sprite {
+  position: fixed;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+.particle.sand { position: fixed; border-radius: 40%; }
 .particle {
   position: absolute;
   width: 8px;
@@ -1348,7 +1401,7 @@ body[data-reduced-motion="1"] *::after {
   .question-text { font-size: 1.1rem; line-height: 1.7; }
   .answers-grid { gap: 8px; }
   .answer-btn { padding: 12px 8px; font-size: 0.88rem; min-height: 56px; }
-  .question-card { padding: 18px 14px; }
+  .question-card { padding: 0 2px; border-width: 30px; border-image-width: 30px; }
   .result-score { font-size: 2.6rem; }
   .result-emoji { font-size: 56px; }
   .stats-grid { gap: 6px; }

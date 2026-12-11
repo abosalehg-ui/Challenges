@@ -3,7 +3,7 @@
 // ============================================================
 // CACHE_NAME must be bumped on every release that changes any cached asset,
 // and ASSETS must list every deployable file (checked by scripts/validate-sw.mjs)
-const CACHE_NAME = 'mind-challenge-v16';
+const CACHE_NAME = 'mind-challenge-v17';
 const ASSETS = [
   './',
   './index.html',
@@ -84,7 +84,20 @@ const ASSETS = [
   './assets/owl/result-good.webp',
   './assets/owl/result-great.webp',
   './assets/owl/result-legendary.webp',
-  './assets/owl/result-retry.webp'
+  './assets/owl/result-retry.webp',
+  './assets/ui/card-frame.webp',
+  './assets/ui/sound-on.webp',
+  './assets/ui/sound-off.webp',
+  './assets/ui/moon.webp',
+  './assets/ui/sun.webp',
+  './assets/ui/pause.webp',
+  './assets/ui/home.webp',
+  './assets/fx/lantern.webp',
+  './assets/fx/flame-1.webp',
+  './assets/fx/flame-2.webp',
+  './assets/fx/flame-3.webp',
+  './assets/fx/sparkle.webp',
+  './assets/fx/star.webp'
 ];
 
 // Icons and the heavier Latin font subsets may fail without breaking the
@@ -149,7 +162,19 @@ const OPTIONAL = new Set([
   './assets/owl/result-good.webp',
   './assets/owl/result-great.webp',
   './assets/owl/result-legendary.webp',
-  './assets/owl/result-retry.webp'
+  './assets/owl/result-retry.webp',
+  './assets/ui/sound-on.webp',
+  './assets/ui/sound-off.webp',
+  './assets/ui/moon.webp',
+  './assets/ui/sun.webp',
+  './assets/ui/pause.webp',
+  './assets/ui/home.webp',
+  './assets/fx/lantern.webp',
+  './assets/fx/flame-1.webp',
+  './assets/fx/flame-2.webp',
+  './assets/fx/flame-3.webp',
+  './assets/fx/sparkle.webp',
+  './assets/fx/star.webp'
 ]);
 
 self.addEventListener('install', (event) => {

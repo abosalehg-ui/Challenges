@@ -326,6 +326,8 @@ function showScreen(id) {
 // ============================================================
 const ICON_DIR = 'assets/icons/';
 const OWL_DIR = 'assets/owl/';
+const UI_DIR = 'assets/ui/';
+const FX_DIR = 'assets/fx/';
 function gameIcon(key, fallback, cls = '', dir = ICON_DIR) {
   const img = document.createElement('img');
   img.className = 'gi' + (cls ? ' ' + cls : '');
@@ -392,7 +394,7 @@ function applyTheme(theme) {
   if (btn) {
     // Shows the theme you are in, like the mute button does — the label says
     // what pressing it will do.
-    btn.textContent = night ? '🌙' : '☀️';
+    btn.replaceChildren(gameIcon(night ? 'moon' : 'sun', night ? '🌙' : '☀️', 'gi-bar', UI_DIR));
     const to = night ? 'النهارية' : 'الليلية';
     btn.setAttribute('aria-label', `السمة ${night ? 'الليلية' : 'النهارية'} — التبديل إلى السمة ${to}`);
     btn.title = `التبديل إلى السمة ${to}`;
@@ -431,7 +433,7 @@ function applyMute(muted) {
   Storage.setMuted(muted);
   const btn = $('btnMute');
   if (btn) {
-    btn.textContent = muted ? '🔇' : '🔊';
+    btn.replaceChildren(gameIcon(muted ? 'sound-off' : 'sound-on', muted ? '🔇' : '🔊', 'gi-bar', UI_DIR));
     btn.setAttribute('aria-label', muted ? 'تشغيل الصوت' : 'كتم الصوت');
     btn.setAttribute('aria-pressed', muted ? 'true' : 'false');
   }
@@ -608,6 +610,7 @@ function startGameNow() {
   const total = gameState.mode === 'timeattack' ? MODE.timeattack.total : gameState.timePerQuestion;
   lastTimerPhase = ''; lastTimerSecond = -1;
   $('timerBar').classList.remove('warning', 'danger');
+  $('timerContainer').dataset.phase = '';
   $('timerBar').style.setProperty('transition', 'none', 'important');
   $('timerBar').style.width = '100%';
   $('timerText').textContent = total;
@@ -736,6 +739,10 @@ function paintTimer(remaining, total) {
     const bar = $('timerBar');
     bar.classList.remove('warning', 'danger');
     if (phase) bar.classList.add(phase);
+    // The lantern beside the clock follows the same phase: it flickers
+    // amber, then pulses red in the last seconds.
+    const box = $('timerContainer');
+    if (box) box.dataset.phase = phase;
     lastTimerPhase = phase;
   }
   return { phase, secCeil };
@@ -745,6 +752,7 @@ function startQuestionClock() {
   const total = gameState.timePerQuestion;
   lastTimerPhase = ''; lastTimerSecond = -1;
   $('timerBar').classList.remove('warning', 'danger');
+  $('timerContainer').dataset.phase = '';
   armTimerBar(total, total);
   let lastTick = 0;
   questionClock.start(total, (remaining) => {
@@ -762,6 +770,7 @@ function startRoundClock() {
   const total = MODE.timeattack.total;
   lastTimerPhase = ''; lastTimerSecond = -1;
   $('timerBar').classList.remove('warning', 'danger');
+  $('timerContainer').dataset.phase = '';
   armTimerBar(total, total);
   roundClock.start(total, (remaining) => paintTimer(remaining, total), () => {
     audio.play('timeup');
@@ -815,6 +824,7 @@ function selectAnswer(idx) {
     if (streakBonus > 0) {
       audio.play('streak');
       $('streakCount').textContent = gameState.streak;
+      setStreakFlame(gameState.streak);
       $('streakDisplay').classList.add('visible');
       spawnParticles(6, '#FFD700');
     }
@@ -823,10 +833,12 @@ function selectAnswer(idx) {
     gameState.correctCount++;
     $('scoreValue').textContent = gameState.score;
     showBonusPopup(`+${points}`);
+    spawnSparkles(btns[idx], 10);
   } else {
     btns[idx].classList.add('wrong');
     btns[q.c].classList.add('reveal-correct');
     audio.play('wrong');
+    spawnSand(btns[idx], 18);
     gameState.streak = 0;
     $('streakDisplay').classList.remove('visible');
     gameState.mistakes.push({ q: q.q, cat: q.cat, correct: q.a[q.c], chosen: q.a[idx], e: q.e });
@@ -1489,6 +1501,81 @@ function spawnParticles(count, color) {
     ], { duration, easing: 'cubic-bezier(0.25, 0.46, 0.45, 0.94)' });
     container.appendChild(p);
     setTimeout(() => p.remove(), duration);
+  }
+}
+
+// The streak pill's flame grows at 3, 5 and 10 in a row.
+function setStreakFlame(streak) {
+  const tier = streak >= 10 ? 3 : streak >= 5 ? 2 : 1;
+  const pill = $('streakDisplay');
+  if (pill) pill.dataset.tier = tier;
+  const img = $('streakFlame');
+  // After a failed load the fallback emoji has replaced the image.
+  if (img instanceof HTMLImageElement) {
+    const src = `${FX_DIR}flame-${tier}.webp`;
+    if (!img.src.endsWith(src)) img.src = src;
+  }
+}
+
+// Centre of an element in viewport pixels, or the screen centre.
+function originOf(el) {
+  if (!el) return { x: innerWidth / 2, y: innerHeight / 2 };
+  const r = el.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+}
+
+// Gold stars burst out of the right answer.
+function spawnSparkles(el, count) {
+  if (motionReduced()) return;
+  const container = $('particles');
+  const { x, y } = originOf(el);
+  for (let i = 0; i < count; i++) {
+    const p = document.createElement('img');
+    p.className = 'fx-sprite';
+    p.src = `${FX_DIR}${i % 3 ? 'star' : 'sparkle'}.webp`;
+    p.alt = '';
+    p.setAttribute('aria-hidden', 'true');
+    const size = 14 + Math.random() * 18;
+    p.style.width = p.style.height = size + 'px';
+    p.style.left = (x - size / 2) + 'px';
+    p.style.top = (y - size / 2) + 'px';
+    const a = Math.random() * Math.PI * 2;
+    const d = 60 + Math.random() * 110;
+    const rot = (Math.random() - 0.5) * 360;
+    const duration = 700 + Math.random() * 500;
+    p.animate([
+      { transform: 'translate(0,0) scale(0.3) rotate(0deg)', opacity: 0 },
+      { transform: `translate(${Math.cos(a) * d * 0.6}px, ${Math.sin(a) * d * 0.6}px) scale(1.1) rotate(${rot / 2}deg)`, opacity: 1, offset: 0.35 },
+      { transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d + 30}px) scale(0.4) rotate(${rot}deg)`, opacity: 0 }
+    ], { duration, easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)' });
+    container.appendChild(p);
+    setTimeout(() => p.remove(), duration);
+  }
+}
+
+// Sand trickles off a wrong answer and falls away.
+function spawnSand(el, count) {
+  if (motionReduced()) return;
+  const container = $('particles');
+  const r = el ? el.getBoundingClientRect() : { left: innerWidth / 2 - 50, width: 100, bottom: innerHeight / 2 };
+  const tones = ['#C9A36B', '#D9B98A', '#A9824E', '#E6CFA3'];
+  for (let i = 0; i < count; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle sand';
+    const size = 3 + Math.random() * 4;
+    p.style.width = p.style.height = size + 'px';
+    p.style.background = tones[i % tones.length];
+    p.style.left = (r.left + Math.random() * r.width) + 'px';
+    p.style.top = (r.bottom - 6) + 'px';
+    const dx = (Math.random() - 0.5) * 60;
+    const dy = 80 + Math.random() * 120;
+    const duration = 700 + Math.random() * 600;
+    p.animate([
+      { transform: 'translate(0,0)', opacity: 0.95 },
+      { transform: `translate(${dx}px, ${dy}px)`, opacity: 0 }
+    ], { duration, easing: 'cubic-bezier(0.55, 0.06, 0.68, 0.19)', delay: Math.random() * 150, fill: 'backwards' });
+    container.appendChild(p);
+    setTimeout(() => p.remove(), duration + 200);
   }
 }
 
