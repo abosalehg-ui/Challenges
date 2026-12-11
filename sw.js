@@ -3,7 +3,7 @@
 // ============================================================
 // CACHE_NAME must be bumped on every release that changes any cached asset,
 // and ASSETS must list every deployable file (checked by scripts/validate-sw.mjs)
-const CACHE_NAME = 'mind-challenge-v17';
+const CACHE_NAME = 'mind-challenge-v18';
 const ASSETS = [
   './',
   './index.html',
@@ -45,6 +45,9 @@ const ASSETS = [
   './assets/world/far-day.webp',
   './assets/world/mid-day.webp',
   './assets/world/near-day.webp',
+  './assets/world/far-sunset.webp',
+  './assets/world/mid-sunset.webp',
+  './assets/world/near-sunset.webp',
   './assets/icons/ach-category_explorer.webp',
   './assets/icons/ach-category_perfect.webp',
   './assets/icons/ach-daily_player.webp',
@@ -123,6 +126,9 @@ const OPTIONAL = new Set([
   './assets/world/far-day.webp',
   './assets/world/mid-day.webp',
   './assets/world/near-day.webp',
+  './assets/world/far-sunset.webp',
+  './assets/world/mid-sunset.webp',
+  './assets/world/near-sunset.webp',
   './assets/icons/ach-category_explorer.webp',
   './assets/icons/ach-category_perfect.webp',
   './assets/icons/ach-daily_player.webp',

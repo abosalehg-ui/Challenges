@@ -312,6 +312,7 @@ function showScreen(id) {
   // frame rate while the player is sitting in a menu.
   document.body.dataset.screen = id;
   if (typeof Scene !== 'undefined' && Scene.setActive) Scene.setActive(id === 'gameScreen');
+  applyScene(gameState.mode === 'daily' && SUNSET_SCREENS.has(id));
   // Without this the focus ring stays on the button that just disappeared,
   // stranding keyboard users and telling a screen reader nothing changed.
   el.setAttribute('tabindex', '-1');
@@ -387,7 +388,7 @@ function motionReduced() {
 function applyTheme(theme) {
   document.body.dataset.theme = theme;
   Storage.setTheme(theme);
-  if (typeof Scene !== 'undefined' && Scene.setTheme) Scene.setTheme(theme);
+  if (typeof Scene !== 'undefined' && Scene.setTheme && document.body.dataset.scene !== 'sunset') Scene.setTheme(theme);
 
   const night = theme === 'night';
   const btn = $('btnTheme');
@@ -403,6 +404,18 @@ function applyTheme(theme) {
   // leaving a dark address bar sitting above a light page.
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', night ? '#1a0a2e' : '#FFF8E7');
+}
+
+// The daily challenge plays at sunset, whatever the chosen theme: the round,
+// its results and its review get their own sky and painted layers, and the
+// menus go back to the player's theme. The UI colours keep following the theme.
+const SUNSET_SCREENS = new Set(['gameScreen', 'resultsScreen', 'reviewScreen']);
+function applyScene(sunset) {
+  const on = document.body.dataset.scene === 'sunset';
+  if (on === sunset) return;
+  if (sunset) document.body.dataset.scene = 'sunset';
+  else delete document.body.dataset.scene;
+  if (typeof Scene !== 'undefined' && Scene.setTheme) Scene.setTheme(sunset ? 'sunset' : Storage.getTheme());
 }
 
 function toggleTheme() {
