@@ -312,15 +312,63 @@ function showScreen(id) {
   // frame rate while the player is sitting in a menu.
   document.body.dataset.screen = id;
   if (typeof Scene !== 'undefined' && Scene.setActive) Scene.setActive(id === 'gameScreen');
+  applyScene(gameState.mode === 'daily' && SUNSET_SCREENS.has(id));
   // Without this the focus ring stays on the button that just disappeared,
   // stranding keyboard users and telling a screen reader nothing changed.
   el.setAttribute('tabindex', '-1');
   el.focus({ preventScroll: true });
 }
 
-function showToast(text, type = 'success') {
+// ============================================================
+// GAME ICONS — painted icons (assets/icons, generated with Higgsfield) that
+// replace emoji in the prominent places. Each <img> carries its emoji in
+// data-fallback; if the file can't load, the capture-phase listener in init()
+// swaps the emoji back in, so nothing ever renders as a broken image.
+// ============================================================
+const ICON_DIR = 'assets/icons/';
+const OWL_DIR = 'assets/owl/';
+const UI_DIR = 'assets/ui/';
+const FX_DIR = 'assets/fx/';
+function gameIcon(key, fallback, cls = '', dir = ICON_DIR) {
+  const img = document.createElement('img');
+  img.className = 'gi' + (cls ? ' ' + cls : '');
+  img.src = `${dir}${key}.webp`;
+  img.alt = '';
+  img.setAttribute('aria-hidden', 'true');
+  img.decoding = 'async';
+  img.dataset.fallback = fallback;
+  return img;
+}
+function restoreIconFallback(e) {
+  const img = e.target;
+  if (!(img instanceof HTMLImageElement) || !img.classList.contains('gi')) return;
+  const span = document.createElement('span');
+  span.className = 'gi-fallback';
+  span.setAttribute('aria-hidden', 'true');
+  span.textContent = img.dataset.fallback || '';
+  img.replaceWith(span);
+}
+
+// ---- The owl sage (assets/owl) ----
+// Reactions shown in the explanation card. Preloaded once a round starts so
+// the first reaction doesn't pop in late.
+const OWL_MOODS = ['happy', 'excited', 'sad', 'surprised'];
+const OWL_FALLBACK = { happy: '😊', excited: '🤩', sad: '😔', surprised: '😮' };
+function preloadOwl() {
+  if (preloadOwl.done) return;
+  preloadOwl.done = true;
+  OWL_MOODS.forEach((m) => { const i = new Image(); i.src = `${OWL_DIR}owl-${m}.webp`; });
+}
+function setOwlMood(mood) {
+  const slot = $('explanationOwl');
+  if (!slot) return;
+  slot.replaceChildren(gameIcon(`owl-${mood}`, OWL_FALLBACK[mood] || '💡', 'owl-react', OWL_DIR));
+}
+
+function showToast(text, type = 'success', iconKey = null, iconFallback = '') {
   const toast = $('shareToast');
   toast.textContent = text;
+  if (iconKey) toast.prepend(gameIcon(iconKey, iconFallback, 'gi-toast'));
   toast.dataset.type = type;
   toast.classList.add('visible');
   clearTimeout(showToast._t);
@@ -340,14 +388,14 @@ function motionReduced() {
 function applyTheme(theme) {
   document.body.dataset.theme = theme;
   Storage.setTheme(theme);
-  if (typeof Scene !== 'undefined' && Scene.setTheme) Scene.setTheme(theme);
+  if (typeof Scene !== 'undefined' && Scene.setTheme && document.body.dataset.scene !== 'sunset') Scene.setTheme(theme);
 
   const night = theme === 'night';
   const btn = $('btnTheme');
   if (btn) {
     // Shows the theme you are in, like the mute button does — the label says
     // what pressing it will do.
-    btn.textContent = night ? '🌙' : '☀️';
+    btn.replaceChildren(gameIcon(night ? 'moon' : 'sun', night ? '🌙' : '☀️', 'gi-bar', UI_DIR));
     const to = night ? 'النهارية' : 'الليلية';
     btn.setAttribute('aria-label', `السمة ${night ? 'الليلية' : 'النهارية'} — التبديل إلى السمة ${to}`);
     btn.title = `التبديل إلى السمة ${to}`;
@@ -356,6 +404,18 @@ function applyTheme(theme) {
   // leaving a dark address bar sitting above a light page.
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', night ? '#1a0a2e' : '#FFF8E7');
+}
+
+// The daily challenge plays at sunset, whatever the chosen theme: the round,
+// its results and its review get their own sky and painted layers, and the
+// menus go back to the player's theme. The UI colours keep following the theme.
+const SUNSET_SCREENS = new Set(['gameScreen', 'resultsScreen', 'reviewScreen']);
+function applyScene(sunset) {
+  const on = document.body.dataset.scene === 'sunset';
+  if (on === sunset) return;
+  if (sunset) document.body.dataset.scene = 'sunset';
+  else delete document.body.dataset.scene;
+  if (typeof Scene !== 'undefined' && Scene.setTheme) Scene.setTheme(sunset ? 'sunset' : Storage.getTheme());
 }
 
 function toggleTheme() {
@@ -386,7 +446,7 @@ function applyMute(muted) {
   Storage.setMuted(muted);
   const btn = $('btnMute');
   if (btn) {
-    btn.textContent = muted ? '🔇' : '🔊';
+    btn.replaceChildren(gameIcon(muted ? 'sound-off' : 'sound-on', muted ? '🔇' : '🔊', 'gi-bar', UI_DIR));
     btn.setAttribute('aria-label', muted ? 'تشغيل الصوت' : 'كتم الصوت');
     btn.setAttribute('aria-pressed', muted ? 'true' : 'false');
   }
@@ -452,7 +512,7 @@ function renderCategoryScreen() {
     const icon = document.createElement('div');
     icon.className = 'difficulty-icon';
     icon.setAttribute('aria-hidden', 'true');
-    icon.textContent = meta.icon;
+    icon.appendChild(gameIcon(`cat-${key}`, meta.icon));
     const info = document.createElement('div');
     info.className = 'difficulty-info';
     const label = document.createElement('div');
@@ -563,10 +623,12 @@ function startGameNow() {
   const total = gameState.mode === 'timeattack' ? MODE.timeattack.total : gameState.timePerQuestion;
   lastTimerPhase = ''; lastTimerSecond = -1;
   $('timerBar').classList.remove('warning', 'danger');
+  $('timerContainer').dataset.phase = '';
   $('timerBar').style.setProperty('transition', 'none', 'important');
   $('timerBar').style.width = '100%';
   $('timerText').textContent = total;
 
+  preloadOwl();
   showScreen('gameScreen');
   Round.begin(PHASE.PRESENTING, ROUND_INTRO_MS, beginRound);
 }
@@ -600,7 +662,8 @@ function showQuestion() {
   const badge = $('categoryBadge');
   const cc = categoriesMeta[q.cat] || { icon: '❓', label: q.cat };
   badge.className = `category-badge cat-${q.cat}`;
-  badge.textContent = `${cc.icon} ${cc.label}`;
+  badge.textContent = cc.label;
+  if (categoriesMeta[q.cat]) badge.prepend(gameIcon(`cat-${q.cat}`, cc.icon, 'gi-badge'));
 
   // Answers
   const grid = $('answersGrid');
@@ -689,6 +752,10 @@ function paintTimer(remaining, total) {
     const bar = $('timerBar');
     bar.classList.remove('warning', 'danger');
     if (phase) bar.classList.add(phase);
+    // The lantern beside the clock follows the same phase: it flickers
+    // amber, then pulses red in the last seconds.
+    const box = $('timerContainer');
+    if (box) box.dataset.phase = phase;
     lastTimerPhase = phase;
   }
   return { phase, secCeil };
@@ -698,6 +765,7 @@ function startQuestionClock() {
   const total = gameState.timePerQuestion;
   lastTimerPhase = ''; lastTimerSecond = -1;
   $('timerBar').classList.remove('warning', 'danger');
+  $('timerContainer').dataset.phase = '';
   armTimerBar(total, total);
   let lastTick = 0;
   questionClock.start(total, (remaining) => {
@@ -715,6 +783,7 @@ function startRoundClock() {
   const total = MODE.timeattack.total;
   lastTimerPhase = ''; lastTimerSecond = -1;
   $('timerBar').classList.remove('warning', 'danger');
+  $('timerContainer').dataset.phase = '';
   armTimerBar(total, total);
   roundClock.start(total, (remaining) => paintTimer(remaining, total), () => {
     audio.play('timeup');
@@ -768,6 +837,7 @@ function selectAnswer(idx) {
     if (streakBonus > 0) {
       audio.play('streak');
       $('streakCount').textContent = gameState.streak;
+      setStreakFlame(gameState.streak);
       $('streakDisplay').classList.add('visible');
       spawnParticles(6, '#FFD700');
     }
@@ -776,10 +846,12 @@ function selectAnswer(idx) {
     gameState.correctCount++;
     $('scoreValue').textContent = gameState.score;
     showBonusPopup(`+${points}`);
+    spawnSparkles(btns[idx], 10);
   } else {
     btns[idx].classList.add('wrong');
     btns[q.c].classList.add('reveal-correct');
     audio.play('wrong');
+    spawnSand(btns[idx], 18);
     gameState.streak = 0;
     $('streakDisplay').classList.remove('visible');
     gameState.mistakes.push({ q: q.q, cat: q.cat, correct: q.a[q.c], chosen: q.a[idx], e: q.e });
@@ -800,12 +872,15 @@ function selectAnswer(idx) {
     return;
   }
 
-  showExplanation(q);
+  // The owl cheers harder once a streak is going.
+  const mood = idx !== q.c ? 'sad' : (gameState.streak >= 3 ? 'excited' : 'happy');
+  showExplanation(q, mood);
 }
 
-function showExplanation(q) {
+function showExplanation(q, mood = 'happy') {
   const card = $('explanationCard');
   if (!card) return advanceQuestion();
+  setOwlMood(mood);
   $('explanationText').textContent = q.e || 'لا يوجد شرح إضافي.';
   card.classList.add('visible');
 }
@@ -837,7 +912,7 @@ function timeUp() {
   gameState.mistakes.push({ q: q.q, cat: q.cat, correct: q.a[q.c], chosen: null, e: q.e });
   if (gameState.mode === 'survival') gameState.eliminated = true;
 
-  showExplanation(q);
+  showExplanation(q, 'surprised');
 }
 
 // ============================================================
@@ -991,24 +1066,26 @@ function endGame() {
   }
 
   // Result UI
-  let emoji, title;
+  // `tier` picks the owl illustration: legendary / great / good / retry.
+  let emoji, title, tier;
+  const n = gameState.correctCount;
   if (gameState.mode === 'survival') {
     emoji = '🛡️';
-    title = gameState.correctCount > 0
-      ? `صمدت لـ ${gameState.correctCount} إجابة صحيحة!`
-      : 'حاول الصمود أكثر!';
+    title = n > 0 ? `صمدت لـ ${n} إجابة صحيحة!` : 'حاول الصمود أكثر!';
+    tier = n >= 25 ? 'legendary' : n >= 10 ? 'great' : n >= 1 ? 'good' : 'retry';
   } else if (gameState.mode === 'timeattack') {
     emoji = '⏱️';
-    title = `${gameState.correctCount} إجابة صحيحة في دقيقتين!`;
+    title = `${n} إجابة صحيحة في دقيقتين!`;
+    tier = n >= 20 ? 'legendary' : n >= 12 ? 'great' : n >= 6 ? 'good' : 'retry';
   } else {
-    const ratio = gameState.correctCount / (totalAsked || 1);
-    if (ratio >= 0.9) { emoji = '🏆'; title = 'أداء أسطوري!'; }
-    else if (ratio >= 0.7) { emoji = '⭐'; title = 'أحسنت!'; }
-    else if (ratio >= 0.5) { emoji = '👍'; title = 'جيد!'; }
-    else { emoji = '💪'; title = 'حاول مجدداً!'; }
+    const ratio = n / (totalAsked || 1);
+    if (ratio >= 0.9) { emoji = '🏆'; title = 'أداء أسطوري!'; tier = 'legendary'; }
+    else if (ratio >= 0.7) { emoji = '⭐'; title = 'أحسنت!'; tier = 'great'; }
+    else if (ratio >= 0.5) { emoji = '👍'; title = 'جيد!'; tier = 'good'; }
+    else { emoji = '💪'; title = 'حاول مجدداً!'; tier = 'retry'; }
   }
 
-  $('resultEmoji').textContent = emoji;
+  $('resultEmoji').replaceChildren(gameIcon(`result-${tier}`, emoji, 'owl-result', OWL_DIR));
   $('resultTitle').textContent = title;
   $('resultScore').textContent = score;
   $('statCorrect').textContent = `${gameState.correctCount}/${totalAsked}`;
@@ -1142,7 +1219,7 @@ function tryUnlock(id) {
     const ach = ACHIEVEMENTS.find(a => a.id === id);
     if (ach) {
       audio.play('achieve');
-      showToast(`🏅 إنجاز جديد: ${ach.label}`, 'achieve');
+      showToast(`إنجاز جديد: ${ach.label}`, 'achieve', `ach-${ach.id}`, '🏅');
     }
   }
 }
@@ -1158,7 +1235,16 @@ function renderAchievements() {
     item.className = 'achievement-item' + (isUnlocked ? ' unlocked' : '');
     const icon = document.createElement('div');
     icon.className = 'achievement-icon';
-    icon.textContent = isUnlocked ? a.icon : '🔒';
+    icon.setAttribute('aria-hidden', 'true');
+    // Locked badges show the art greyed out under a padlock, so a player can
+    // see what they are working towards.
+    icon.appendChild(gameIcon(`ach-${a.id}`, isUnlocked ? a.icon : '🔒'));
+    if (!isUnlocked) {
+      const lock = document.createElement('span');
+      lock.className = 'achievement-lock';
+      lock.textContent = '🔒';
+      icon.appendChild(lock);
+    }
     const info = document.createElement('div');
     info.className = 'achievement-info';
     const label = document.createElement('div');
@@ -1431,6 +1517,81 @@ function spawnParticles(count, color) {
   }
 }
 
+// The streak pill's flame grows at 3, 5 and 10 in a row.
+function setStreakFlame(streak) {
+  const tier = streak >= 10 ? 3 : streak >= 5 ? 2 : 1;
+  const pill = $('streakDisplay');
+  if (pill) pill.dataset.tier = tier;
+  const img = $('streakFlame');
+  // After a failed load the fallback emoji has replaced the image.
+  if (img instanceof HTMLImageElement) {
+    const src = `${FX_DIR}flame-${tier}.webp`;
+    if (!img.src.endsWith(src)) img.src = src;
+  }
+}
+
+// Centre of an element in viewport pixels, or the screen centre.
+function originOf(el) {
+  if (!el) return { x: innerWidth / 2, y: innerHeight / 2 };
+  const r = el.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+}
+
+// Gold stars burst out of the right answer.
+function spawnSparkles(el, count) {
+  if (motionReduced()) return;
+  const container = $('particles');
+  const { x, y } = originOf(el);
+  for (let i = 0; i < count; i++) {
+    const p = document.createElement('img');
+    p.className = 'fx-sprite';
+    p.src = `${FX_DIR}${i % 3 ? 'star' : 'sparkle'}.webp`;
+    p.alt = '';
+    p.setAttribute('aria-hidden', 'true');
+    const size = 14 + Math.random() * 18;
+    p.style.width = p.style.height = size + 'px';
+    p.style.left = (x - size / 2) + 'px';
+    p.style.top = (y - size / 2) + 'px';
+    const a = Math.random() * Math.PI * 2;
+    const d = 60 + Math.random() * 110;
+    const rot = (Math.random() - 0.5) * 360;
+    const duration = 700 + Math.random() * 500;
+    p.animate([
+      { transform: 'translate(0,0) scale(0.3) rotate(0deg)', opacity: 0 },
+      { transform: `translate(${Math.cos(a) * d * 0.6}px, ${Math.sin(a) * d * 0.6}px) scale(1.1) rotate(${rot / 2}deg)`, opacity: 1, offset: 0.35 },
+      { transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d + 30}px) scale(0.4) rotate(${rot}deg)`, opacity: 0 }
+    ], { duration, easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)' });
+    container.appendChild(p);
+    setTimeout(() => p.remove(), duration);
+  }
+}
+
+// Sand trickles off a wrong answer and falls away.
+function spawnSand(el, count) {
+  if (motionReduced()) return;
+  const container = $('particles');
+  const r = el ? el.getBoundingClientRect() : { left: innerWidth / 2 - 50, width: 100, bottom: innerHeight / 2 };
+  const tones = ['#C9A36B', '#D9B98A', '#A9824E', '#E6CFA3'];
+  for (let i = 0; i < count; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle sand';
+    const size = 3 + Math.random() * 4;
+    p.style.width = p.style.height = size + 'px';
+    p.style.background = tones[i % tones.length];
+    p.style.left = (r.left + Math.random() * r.width) + 'px';
+    p.style.top = (r.bottom - 6) + 'px';
+    const dx = (Math.random() - 0.5) * 60;
+    const dy = 80 + Math.random() * 120;
+    const duration = 700 + Math.random() * 600;
+    p.animate([
+      { transform: 'translate(0,0)', opacity: 0.95 },
+      { transform: `translate(${dx}px, ${dy}px)`, opacity: 0 }
+    ], { duration, easing: 'cubic-bezier(0.55, 0.06, 0.68, 0.19)', delay: Math.random() * 150, fill: 'backwards' });
+    container.appendChild(p);
+    setTimeout(() => p.remove(), duration + 200);
+  }
+}
+
 // ============================================================
 // KEYBOARD SUPPORT
 // ============================================================
@@ -1532,7 +1693,7 @@ function refreshStartScreen() {
   const dailyBtn = $('btnDaily');
   if (dailyBtn) {
     dailyBtn.classList.toggle('completed', dailyDone);
-    setModeLabel('btnDaily', dailyDone ? `✅ تحدي اليوم (${Storage.getDailyScore()})` : '📅 تحدي اليوم');
+    setModeLabel('btnDaily', dailyDone ? `✅ تحدي اليوم (${Storage.getDailyScore()})` : 'تحدي اليوم');
   }
   const streak = Storage.getDailyStreak();
   const ds = $('dailyStreak');
@@ -1547,9 +1708,9 @@ function refreshStartScreen() {
 
   // Surface arcade-mode personal bests on their buttons as a target to beat
   const survivalBest = Storage.getBoardBest('survival');
-  setModeLabel('btnSurvival', survivalBest ? `🛡️ البقاء (${survivalBest})` : '🛡️ البقاء');
+  setModeLabel('btnSurvival', survivalBest ? `البقاء (${survivalBest})` : 'البقاء');
   const timeBest = Storage.getBoardBest('timeattack');
-  setModeLabel('btnTimeattack', timeBest ? `⏱️ ضد الساعة (${timeBest})` : '⏱️ ضد الساعة');
+  setModeLabel('btnTimeattack', timeBest ? `ضد الساعة (${timeBest})` : 'ضد الساعة');
 }
 
 // ============================================================
@@ -1586,6 +1747,13 @@ async function init() {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { if (inRound()) pauseGame(); }
     else audio.resume();
+  });
+
+  // Image 'error' events don't bubble, so listen in the capture phase. Icons
+  // in the static HTML may have failed before this ran: sweep those too.
+  document.addEventListener('error', restoreIconFallback, true);
+  document.querySelectorAll('img.gi').forEach((img) => {
+    if (img.complete && img.naturalWidth === 0) restoreIconFallback({ target: img });
   });
 
   if (typeof Scene !== 'undefined' && Scene.init) Scene.init();
