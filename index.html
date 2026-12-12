@@ -9,6 +9,18 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="description" content="تحدي العقول - مسابقة ثقافية عربية تختبر سرعة بديهتك بأسئلة في مجالات متنوعة">
 <title>تحدي العقول - مسابقة ثقافية</title>
+<!-- Link previews (WhatsApp, X, Telegram...). Most scrapers ignore a relative
+     og:image: once the game has a public address, make these two URLs absolute. -->
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ar_AR">
+<meta property="og:title" content="تحدي العقول — مسابقة ثقافية عربية">
+<meta property="og:description" content="360 سؤالاً في 6 فئات و5 أوضاع لعب، مع تحدٍّ يومي جديد. تعمل بلا إنترنت.">
+<meta property="og:image" content="assets/share/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="شعار تحدي العقول فوق واحة صحراوية ليلاً مع البومة الحكيمة">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="assets/share/og-image.jpg">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -44,7 +56,7 @@
   </div>
 </div>
 
-<div class="streak-display" id="streakDisplay" aria-live="polite"><img class="gi streak-flame" id="streakFlame" src="assets/fx/flame-1.webp" alt="" aria-hidden="true" width="40" height="40" decoding="async" data-fallback="🔥"> سلسلة: <span id="streakCount">0</span></div>
+<div class="streak-display" id="streakDisplay" aria-live="polite"><img class="gi streak-flame" id="streakFlame" src="assets/fx/flame-1.webp" loading="lazy" alt="" aria-hidden="true" width="40" height="40" decoding="async" data-fallback="🔥"> سلسلة: <span id="streakCount">0</span></div>
 <div class="bonus-popup" id="bonusPopup" aria-hidden="true"></div>
 <div class="particles-container" id="particles" aria-hidden="true"></div>
 
@@ -103,7 +115,7 @@
     <h2 class="section-title">اختر مستوى التحدي</h2>
     <div class="difficulty-list">
       <button class="difficulty-btn" data-action="chooseDifficulty" data-arg="easy" aria-label="مستوى سهل">
-        <div class="difficulty-icon" aria-hidden="true"><img class="gi" src="assets/icons/diff-easy.webp" alt="" width="56" height="56" decoding="async" data-fallback="🟢"></div>
+        <div class="difficulty-icon" aria-hidden="true"><img class="gi" src="assets/icons/diff-easy.webp" loading="lazy" alt="" width="56" height="56" decoding="async" data-fallback="🟢"></div>
         <div class="difficulty-info">
           <div class="difficulty-label">سهل</div>
           <div class="difficulty-record" id="record-easy"></div>
@@ -111,7 +123,7 @@
         </div>
       </button>
       <button class="difficulty-btn" data-action="chooseDifficulty" data-arg="medium" aria-label="مستوى متوسط">
-        <div class="difficulty-icon" aria-hidden="true"><img class="gi" src="assets/icons/diff-medium.webp" alt="" width="56" height="56" decoding="async" data-fallback="🟡"></div>
+        <div class="difficulty-icon" aria-hidden="true"><img class="gi" src="assets/icons/diff-medium.webp" loading="lazy" alt="" width="56" height="56" decoding="async" data-fallback="🟡"></div>
         <div class="difficulty-info">
           <div class="difficulty-label">متوسط</div>
           <div class="difficulty-record" id="record-medium"></div>
@@ -119,7 +131,7 @@
         </div>
       </button>
       <button class="difficulty-btn" data-action="chooseDifficulty" data-arg="hard" aria-label="مستوى صعب">
-        <div class="difficulty-icon" aria-hidden="true"><img class="gi" src="assets/icons/diff-hard.webp" alt="" width="56" height="56" decoding="async" data-fallback="🔴"></div>
+        <div class="difficulty-icon" aria-hidden="true"><img class="gi" src="assets/icons/diff-hard.webp" loading="lazy" alt="" width="56" height="56" decoding="async" data-fallback="🔴"></div>
         <div class="difficulty-info">
           <div class="difficulty-label">صعب</div>
           <div class="difficulty-record" id="record-hard"></div>
@@ -149,7 +161,7 @@
     </div>
 
     <div class="timer-container" id="timerContainer" aria-label="العداد الزمني">
-      <img class="gi timer-lantern" src="assets/fx/lantern.webp" alt="" aria-hidden="true" width="44" height="44" decoding="async" data-fallback="⏳">
+      <img class="gi timer-lantern" src="assets/fx/lantern.webp" loading="lazy" alt="" aria-hidden="true" width="44" height="44" decoding="async" data-fallback="⏳">
       <div class="timer-text" id="timerText" aria-live="off">15</div>
       <div class="timer-bar-bg">
         <div class="timer-bar" id="timerBar"></div>
@@ -210,7 +222,7 @@
   <div class="screen" id="reviewScreen" role="region" aria-label="مراجعة الأخطاء">
     <img class="gi owl-review" src="assets/owl/owl-reading.webp" alt="" aria-hidden="true" width="96" height="96" decoding="async" loading="lazy" data-fallback="📝">
     <h2 class="section-title">مراجعة الأخطاء</h2>
-    <div class="list-container" id="reviewList"></div>
+    <div class="list-container" id="reviewList" tabindex="0" role="region" aria-label="قائمة الأخطاء"></div>
     <button class="btn-secondary" data-action="backToResults" style="margin-top: 14px;">← رجوع للنتيجة</button>
   </div>
 
@@ -218,14 +230,14 @@
   <div class="screen" id="achievementsScreen" role="region" aria-label="الإنجازات">
     <h2 class="section-title">🏅 الإنجازات</h2>
     <div class="achievements-meta">المفتوحة: <span id="achievementsCount">0 / 0</span></div>
-    <div class="list-container" id="achievementsList"></div>
+    <div class="list-container" id="achievementsList" tabindex="0" role="region" aria-label="قائمة الإنجازات"></div>
     <button class="btn-secondary" data-action="backToStart" style="margin-top: 14px;">← رجوع</button>
   </div>
 
   <!-- HISTORY SCREEN -->
   <div class="screen" id="historyScreen" role="region" aria-label="سجل الجولات">
     <h2 class="section-title">📊 سجل الجولات</h2>
-    <div class="list-container" id="historyList"></div>
+    <div class="list-container" id="historyList" tabindex="0" role="region" aria-label="سجل الجولات"></div>
     <button class="btn-secondary" data-action="backToStart" style="margin-top: 14px;">← رجوع</button>
   </div>
 

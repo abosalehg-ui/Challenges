@@ -147,12 +147,12 @@ body {
   to   { transform: translateX(var(--drift, 0.6%)); }
 }
 
-body[data-theme="night"] .world-far,  body:not([data-theme]) .world-far  { background-image: url('assets/world/far-night.webp'); }
-body[data-theme="night"] .world-mid,  body:not([data-theme]) .world-mid  { background-image: url('assets/world/mid-night.webp'); }
-body[data-theme="night"] .world-near, body:not([data-theme]) .world-near { background-image: url('assets/world/near-night.webp'); }
-body[data-theme="day"] .world-far  { background-image: url('assets/world/far-day.webp'); }
-body[data-theme="day"] .world-mid  { background-image: url('assets/world/mid-day.webp'); }
-body[data-theme="day"] .world-near { background-image: url('assets/world/near-day.webp'); }
+body[data-theme="night"] .world-far,  body:not([data-theme]) .world-far  { background-image: url('assets/world/far-night.avif'); }
+body[data-theme="night"] .world-mid,  body:not([data-theme]) .world-mid  { background-image: url('assets/world/mid-night.avif'); }
+body[data-theme="night"] .world-near, body:not([data-theme]) .world-near { background-image: url('assets/world/near-night.avif'); }
+body[data-theme="day"] .world-far  { background-image: url('assets/world/far-day.avif'); }
+body[data-theme="day"] .world-mid  { background-image: url('assets/world/mid-day.avif'); }
+body[data-theme="day"] .world-near { background-image: url('assets/world/near-day.avif'); }
 
 /* The painted art is lit warmly; pull the night set toward moonlight. */
 body[data-theme="night"] .world, body:not([data-theme]) .world { filter: brightness(0.82) saturate(0.9); }
@@ -166,9 +166,9 @@ body[data-theme="night"][data-screen="gameScreen"] .world,
 body:not([data-theme])[data-screen="gameScreen"] .world { filter: brightness(0.5) saturate(0.85); }
 
 /* Daily challenge: its own sunset layers in either theme (set by applyScene). */
-body[data-scene="sunset"] .world-far  { background-image: url('assets/world/far-sunset.webp'); }
-body[data-scene="sunset"] .world-mid  { background-image: url('assets/world/mid-sunset.webp'); }
-body[data-scene="sunset"] .world-near { background-image: url('assets/world/near-sunset.webp'); }
+body[data-scene="sunset"] .world-far  { background-image: url('assets/world/far-sunset.avif'); }
+body[data-scene="sunset"] .world-mid  { background-image: url('assets/world/mid-sunset.avif'); }
+body[data-scene="sunset"] .world-near { background-image: url('assets/world/near-sunset.avif'); }
 body[data-scene="sunset"] .world { filter: none; opacity: 1; }
 body[data-scene="sunset"][data-screen="gameScreen"] .world { filter: brightness(0.62) saturate(0.9); opacity: 1; }
 /* The night badges are mostly see-through; over the pink sunset sky their
@@ -668,7 +668,7 @@ body[data-theme="day"] .btn-fifty { background: linear-gradient(135deg, var(--ac
 .question-card {
   width: 100%;
   border: 40px solid transparent;
-  border-image: url("assets/ui/card-frame.webp") 180 fill / 40px stretch;
+  border-image: url("assets/ui/card-frame.avif") 180 fill / 40px stretch;
   /* Shows if the frame image cannot load, so the dark text stays readable. */
   background: #F1E2B8 padding-box;
   border-radius: 22px;
@@ -768,6 +768,11 @@ body[data-theme="day"] .answer-btn { background: rgba(255,255,255,0.6); border-c
 }
 body[data-theme="day"] .answer-btn.correct { background: rgba(21,127,67,0.16) !important; }
 body[data-theme="day"] .answer-btn.reveal-correct { background: rgba(21,127,67,0.10) !important; }
+/* Day-theme AA after answering: the darker green holds 4.5:1 on the tinted
+   button, and the spent options fade less so they can still be read back. */
+body[data-theme="day"] .answer-btn.correct,
+body[data-theme="day"] .answer-btn.reveal-correct { color: #0B5B2E !important; }
+body[data-theme="day"] .answer-btn.disabled:not(.correct):not(.reveal-correct):not(.wrong) { opacity: 0.72; }
 body[data-theme="day"] .answer-btn.wrong { background: rgba(179,38,30,0.14) !important; }
 
 /* The wrong answer shook; the right one only changed colour, so the reward
@@ -1035,11 +1040,13 @@ body[data-theme="day"] .btn-share { background: rgba(0,0,0,0.06); border-color: 
   border-radius: 14px;
   padding: 12px;
   margin-bottom: 8px;
-  opacity: 0.55;
   transition: all 0.2s;
 }
+/* Locked achievements used to fade the whole row to 55%, which took the
+   description below AA. The grey icon, lock badge and dashed border now say
+   "locked" while the text stays readable. */
+.achievement-item:not(.unlocked) { border-style: dashed; }
 .achievement-item.unlocked {
-  opacity: 1;
   border-color: var(--gold);
   box-shadow: 0 4px 16px rgba(212,160,23,0.2);
 }
@@ -1053,6 +1060,8 @@ body[data-theme="day"] .btn-share { background: rgba(0,0,0,0.06); border-color: 
 .achievement-info { flex: 1; }
 .achievement-label { font-weight: 800; color: var(--gold-bright); font-size: 1rem; }
 .achievement-desc { font-size: 0.82rem; color: var(--sand); margin-top: 2px; }
+/* Scrollable lists take keyboard focus so they can be scrolled without a mouse. */
+.list-container:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
 
 .achievements-meta {
   background: rgba(212,160,23,0.15);
