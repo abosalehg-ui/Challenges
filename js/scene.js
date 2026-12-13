@@ -34,6 +34,17 @@ const Scene = (() => {
       clear: 0x87CEEB,
       moon: { radius: 8, color: 0xFFD700, glow: 0.25 },
       stars: false
+    },
+    // The daily challenge's own scene: a low sun over a violet-to-amber sky.
+    sunset: {
+      sky: [0x2a1446, 0xd9607a, 0xffb061],
+      ground: [0xe9a35e, 0x9c5a33],
+      clear: 0x3a1646,
+      // `edge` puts the sun a set fraction of the way to the screen's left edge
+      // at any aspect ratio, so it is neither cut off on a phone nor hidden
+      // behind the centred card on a desktop; y sinks it into the dunes.
+      moon: { radius: 9, color: 0xffa040, glow: 0.35, pos: [0, 12, -100], edge: 0.55 },
+      stars: false
     }
   };
 
@@ -181,6 +192,16 @@ const Scene = (() => {
   }
 
   // ---- scene construction -------------------------------------------------
+  function moonPosition(moon) {
+    const pos = (moon.pos || [-40, 60, -100]).slice();
+    if (moon.edge) {
+      const aspect = canvas ? (canvas.clientWidth || innerWidth) / (canvas.clientHeight || innerHeight) : 1;
+      const dist = CAMERA.eye[2] - pos[2];
+      pos[0] = -moon.edge * Math.tan(CAMERA.fov * Math.PI / 360) * aspect * dist;
+    }
+    return pos;
+  }
+
   function buildScene() {
     const theme = THEMES[currentTheme];
     disposeMeshes();
@@ -223,7 +244,7 @@ const Scene = (() => {
     // Moon + its glow shell
     const moonGeo = GL.sphere(theme.moon.radius, 32, 32);
     const glowGeo = GL.sphere(theme.moon.radius + 2, 32, 32);
-    const moonModel = GL.m4.translation(-40, 60, -100);
+    const moonModel = GL.m4.translation(...moonPosition(theme.moon));
     meshes.moon = {
       buffers: {
         position: makeBuffer(moonGeo.position, gl.ARRAY_BUFFER),
@@ -473,6 +494,10 @@ const Scene = (() => {
     canvas.height = Math.floor(h * dpr);
     gl.viewport(0, 0, canvas.width, canvas.height);
     projection = GL.m4.perspective(CAMERA.fov, w / h, CAMERA.near, CAMERA.far);
+    const moon = THEMES[currentTheme] && THEMES[currentTheme].moon;
+    if (moon && moon.edge && meshes.moon) {
+      meshes.moon.model = meshes.moonGlow.model = GL.m4.translation(...moonPosition(moon));
+    }
     if (motionOff()) renderStill();
   }
 

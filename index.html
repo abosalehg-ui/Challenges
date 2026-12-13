@@ -9,28 +9,46 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="description" content="تحدي العقول - مسابقة ثقافية عربية تختبر سرعة بديهتك بأسئلة في مجالات متنوعة">
 <title>تحدي العقول - مسابقة ثقافية</title>
+<!-- Link previews (WhatsApp, X, Telegram...). Most scrapers ignore a relative
+     og:image: once the game has a public address, make these two URLs absolute. -->
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ar_AR">
+<meta property="og:title" content="تحدي العقول — مسابقة ثقافية عربية">
+<meta property="og:description" content="360 سؤالاً في 6 فئات و5 أوضاع لعب، مع تحدٍّ يومي جديد. تعمل بلا إنترنت.">
+<meta property="og:image" content="assets/share/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="شعار تحدي العقول فوق واحة صحراوية ليلاً مع البومة الحكيمة">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="assets/share/og-image.jpg">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" type="image/svg+xml" href="icons/favicon.svg">
+<link rel="icon" type="image/png" sizes="64x64" href="icons/favicon.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 
 <canvas id="three-canvas" aria-hidden="true"></canvas>
+<!-- Painted parallax layers (assets/world) between the WebGL sky and the UI -->
+<div class="world" aria-hidden="true">
+  <div class="world-layer world-far"></div>
+  <div class="world-layer world-mid"></div>
+  <div class="world-layer world-near"></div>
+</div>
 <div class="overlay" aria-hidden="true"></div>
 
 <!-- Top bar: always-reachable controls (sound, theme, pause, home) -->
 <div class="top-bar">
-  <button class="icon-btn" id="btnMute" data-action="toggleMute" aria-label="كتم الصوت" aria-pressed="false" title="كتم/تشغيل الصوت">🔊</button>
-  <button class="icon-btn" id="btnTheme" data-action="toggleTheme" aria-label="تبديل السمة" title="تبديل السمة">🌙</button>
-  <button class="icon-btn" id="btnPause" data-action="togglePause" aria-label="إيقاف مؤقت" title="إيقاف مؤقت">⏸️</button>
-  <button class="icon-btn" id="btnBack" data-action="requestExit" aria-label="العودة للقائمة" title="القائمة الرئيسية">🏠</button>
+  <button class="icon-btn" id="btnMute" data-action="toggleMute" aria-label="كتم الصوت" aria-pressed="false" title="كتم/تشغيل الصوت"><img class="gi gi-bar" src="assets/ui/sound-on.webp" alt="" aria-hidden="true" width="24" height="24" decoding="async" data-fallback="🔊"></button>
+  <button class="icon-btn" id="btnTheme" data-action="toggleTheme" aria-label="تبديل السمة" title="تبديل السمة"><img class="gi gi-bar" src="assets/ui/moon.webp" alt="" aria-hidden="true" width="24" height="24" decoding="async" data-fallback="🌙"></button>
+  <button class="icon-btn" id="btnPause" data-action="togglePause" aria-label="إيقاف مؤقت" title="إيقاف مؤقت"><img class="gi gi-bar" src="assets/ui/pause.webp" alt="" aria-hidden="true" width="24" height="24" decoding="async" data-fallback="⏸️"></button>
+  <button class="icon-btn" id="btnBack" data-action="requestExit" aria-label="العودة للقائمة" title="القائمة الرئيسية"><img class="gi gi-bar" src="assets/ui/home.webp" alt="" aria-hidden="true" width="24" height="24" decoding="async" data-fallback="🏠"></button>
 </div>
 
 <!-- PAUSE OVERLAY -->
 <div class="pause-overlay" id="pauseOverlay" role="dialog" aria-modal="true" aria-label="اللعبة متوقفة">
   <div class="pause-card">
-    <div class="pause-icon" aria-hidden="true">⏸️</div>
+    <div class="pause-icon" aria-hidden="true"><img class="gi owl-pause" src="assets/owl/owl-thinking.webp" alt="" width="120" height="120" decoding="async" loading="lazy" data-fallback="⏸️"></div>
     <h2 class="pause-title">الجولة متوقفة</h2>
     <p class="pause-hint">العداد متوقف — خذ وقتك.</p>
     <button class="btn-result btn-retry" id="btnResume" data-action="resumeGame">▶️ متابعة</button>
@@ -38,7 +56,7 @@
   </div>
 </div>
 
-<div class="streak-display" id="streakDisplay" aria-live="polite">🔥 سلسلة: <span id="streakCount">0</span></div>
+<div class="streak-display" id="streakDisplay" aria-live="polite"><img class="gi streak-flame" id="streakFlame" src="assets/fx/flame-1.webp" loading="lazy" alt="" aria-hidden="true" width="40" height="40" decoding="async" data-fallback="🔥"> سلسلة: <span id="streakCount">0</span></div>
 <div class="bonus-popup" id="bonusPopup" aria-hidden="true"></div>
 <div class="particles-container" id="particles" aria-hidden="true"></div>
 
@@ -46,7 +64,7 @@
 
   <!-- START SCREEN -->
   <div class="screen active" id="startScreen" role="region" aria-label="القائمة الرئيسية">
-    <div class="game-logo" aria-hidden="true"><span class="logo-icon">🏜️</span></div>
+    <div class="game-logo" aria-hidden="true"><img class="logo-img" src="icons/emblem.webp" alt="" width="150" height="150" decoding="async"></div>
     <h1 class="game-title">تحدي العقول</h1>
     <p class="game-subtitle">مسابقة ثقافية تختبر سرعة بديهتك</p>
 
@@ -59,23 +77,28 @@
 
     <div class="modes-grid">
       <button class="mode-btn" id="btnClassic" data-action="chooseMode" data-arg="classic">
-        <span class="mode-label">🎯 كلاسيكي</span>
+        <img class="gi gi-mode" src="assets/icons/mode-classic.webp" alt="" aria-hidden="true" width="40" height="40" decoding="async" data-fallback="🎯">
+        <span class="mode-label">كلاسيكي</span>
         <span class="mode-meta">اختر مستواك • جولة كاملة</span>
       </button>
       <button class="mode-btn" id="btnDaily" data-action="chooseMode" data-arg="daily">
-        <span class="mode-label">📅 تحدي اليوم</span>
+        <img class="gi gi-mode" src="assets/icons/mode-daily.webp" alt="" aria-hidden="true" width="40" height="40" decoding="async" data-fallback="📅">
+        <span class="mode-label">تحدي اليوم</span>
         <span class="mode-meta">10 أسئلة تتغير كل يوم</span>
       </button>
       <button class="mode-btn" id="btnCategory" data-action="chooseMode" data-arg="category">
-        <span class="mode-label">🗂️ حسب الفئة</span>
+        <img class="gi gi-mode" src="assets/icons/mode-category.webp" alt="" aria-hidden="true" width="40" height="40" decoding="async" data-fallback="🗂️">
+        <span class="mode-label">حسب الفئة</span>
         <span class="mode-meta">العب في مجال تختاره</span>
       </button>
       <button class="mode-btn" id="btnSurvival" data-action="chooseMode" data-arg="survival">
-        <span class="mode-label">🛡️ البقاء</span>
+        <img class="gi gi-mode" src="assets/icons/mode-survival.webp" alt="" aria-hidden="true" width="40" height="40" decoding="async" data-fallback="🛡️">
+        <span class="mode-label">البقاء</span>
         <span class="mode-meta">صعوبة متصاعدة • خطأ واحد ينهي الجولة</span>
       </button>
       <button class="mode-btn" id="btnTimeattack" data-action="chooseMode" data-arg="timeattack">
-        <span class="mode-label">⏱️ ضد الساعة</span>
+        <img class="gi gi-mode" src="assets/icons/mode-timeattack.webp" alt="" aria-hidden="true" width="40" height="40" decoding="async" data-fallback="⏱️">
+        <span class="mode-label">ضد الساعة</span>
         <span class="mode-meta">أكبر عدد إجابات صحيحة في دقيقتين</span>
       </button>
     </div>
@@ -92,7 +115,7 @@
     <h2 class="section-title">اختر مستوى التحدي</h2>
     <div class="difficulty-list">
       <button class="difficulty-btn" data-action="chooseDifficulty" data-arg="easy" aria-label="مستوى سهل">
-        <div class="difficulty-icon">🟢</div>
+        <div class="difficulty-icon" aria-hidden="true"><img class="gi" src="assets/icons/diff-easy.webp" loading="lazy" alt="" width="56" height="56" decoding="async" data-fallback="🟢"></div>
         <div class="difficulty-info">
           <div class="difficulty-label">سهل</div>
           <div class="difficulty-record" id="record-easy"></div>
@@ -100,7 +123,7 @@
         </div>
       </button>
       <button class="difficulty-btn" data-action="chooseDifficulty" data-arg="medium" aria-label="مستوى متوسط">
-        <div class="difficulty-icon">🟡</div>
+        <div class="difficulty-icon" aria-hidden="true"><img class="gi" src="assets/icons/diff-medium.webp" loading="lazy" alt="" width="56" height="56" decoding="async" data-fallback="🟡"></div>
         <div class="difficulty-info">
           <div class="difficulty-label">متوسط</div>
           <div class="difficulty-record" id="record-medium"></div>
@@ -108,7 +131,7 @@
         </div>
       </button>
       <button class="difficulty-btn" data-action="chooseDifficulty" data-arg="hard" aria-label="مستوى صعب">
-        <div class="difficulty-icon">🔴</div>
+        <div class="difficulty-icon" aria-hidden="true"><img class="gi" src="assets/icons/diff-hard.webp" loading="lazy" alt="" width="56" height="56" decoding="async" data-fallback="🔴"></div>
         <div class="difficulty-info">
           <div class="difficulty-label">صعب</div>
           <div class="difficulty-record" id="record-hard"></div>
@@ -137,7 +160,8 @@
       <div class="question-counter" id="questionCounter" aria-live="off">1 / 15</div>
     </div>
 
-    <div class="timer-container" aria-label="العداد الزمني">
+    <div class="timer-container" id="timerContainer" aria-label="العداد الزمني">
+      <img class="gi timer-lantern" src="assets/fx/lantern.webp" loading="lazy" alt="" aria-hidden="true" width="44" height="44" decoding="async" data-fallback="⏳">
       <div class="timer-text" id="timerText" aria-live="off">15</div>
       <div class="timer-bar-bg">
         <div class="timer-bar" id="timerBar"></div>
@@ -156,7 +180,7 @@
     <div class="answers-grid" id="answersGrid" role="group" aria-label="خيارات الإجابة"></div>
 
     <div class="explanation-card" id="explanationCard">
-      <div class="explanation-icon" aria-hidden="true">💡</div>
+      <div class="explanation-icon" id="explanationOwl" aria-hidden="true">💡</div>
       <div class="explanation-text" id="explanationText"></div>
       <button class="explanation-next" data-action="advanceQuestion" aria-label="الانتقال للسؤال التالي">التالي ←</button>
     </div>
@@ -196,8 +220,9 @@
 
   <!-- REVIEW SCREEN -->
   <div class="screen" id="reviewScreen" role="region" aria-label="مراجعة الأخطاء">
-    <h2 class="section-title">📝 مراجعة الأخطاء</h2>
-    <div class="list-container" id="reviewList"></div>
+    <img class="gi owl-review" src="assets/owl/owl-reading.webp" alt="" aria-hidden="true" width="96" height="96" decoding="async" loading="lazy" data-fallback="📝">
+    <h2 class="section-title">مراجعة الأخطاء</h2>
+    <div class="list-container" id="reviewList" tabindex="0" role="region" aria-label="قائمة الأخطاء"></div>
     <button class="btn-secondary" data-action="backToResults" style="margin-top: 14px;">← رجوع للنتيجة</button>
   </div>
 
@@ -205,14 +230,14 @@
   <div class="screen" id="achievementsScreen" role="region" aria-label="الإنجازات">
     <h2 class="section-title">🏅 الإنجازات</h2>
     <div class="achievements-meta">المفتوحة: <span id="achievementsCount">0 / 0</span></div>
-    <div class="list-container" id="achievementsList"></div>
+    <div class="list-container" id="achievementsList" tabindex="0" role="region" aria-label="قائمة الإنجازات"></div>
     <button class="btn-secondary" data-action="backToStart" style="margin-top: 14px;">← رجوع</button>
   </div>
 
   <!-- HISTORY SCREEN -->
   <div class="screen" id="historyScreen" role="region" aria-label="سجل الجولات">
     <h2 class="section-title">📊 سجل الجولات</h2>
-    <div class="list-container" id="historyList"></div>
+    <div class="list-container" id="historyList" tabindex="0" role="region" aria-label="سجل الجولات"></div>
     <button class="btn-secondary" data-action="backToStart" style="margin-top: 14px;">← رجوع</button>
   </div>
 

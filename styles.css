@@ -103,6 +103,78 @@ body {
   z-index: 0;
 }
 
+/* ============================================================
+   WORLD — painted parallax layers over the WebGL sky
+   ============================================================
+   Three transparent WebP strips (assets/world/*-{night,day}.webp), anchored
+   to the bottom and cropped from the sides on narrow screens. Only the
+   current theme's images match a selector, so the other theme's set is
+   never downloaded until the player switches. The near layer's height also
+   tracks the viewport width so its palms are never cut off on wide screens. */
+.world {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  transition: opacity 0.6s ease, filter 0.6s ease;
+}
+.world-layer {
+  position: absolute;
+  left: -3%;
+  width: 106%;
+  background-repeat: no-repeat;
+  background-position: center bottom;
+  background-size: cover;
+  will-change: transform;
+}
+/* The WebGL ground meets the sky 41% down the screen at every aspect ratio
+   (vertical FOV is fixed), i.e. 59vh above the bottom edge. The far strip's
+   top is pinned just above that line so no bare ground shows between the
+   sky and the painted dunes, and its lower edge fades into the mid layer. */
+.world-far  {
+  --h: max(32vh, 16vw);
+  height: var(--h);
+  bottom: calc(60vh - var(--h));
+  -webkit-mask-image: linear-gradient(to top, transparent 0, #000 22%);
+          mask-image: linear-gradient(to top, transparent 0, #000 22%);
+  animation: worldDrift 38s ease-in-out infinite alternate;
+}
+.world-mid  { bottom: 4vh;  height: max(30vh, 19vw); animation: worldDrift 30s ease-in-out infinite alternate-reverse; --drift: 1.2%; }
+.world-near { bottom: 0;    height: min(100vh, max(46vh, 56vw)); animation: worldDrift 24s ease-in-out infinite alternate; --drift: 2%; }
+@keyframes worldDrift {
+  from { transform: translateX(calc(-1 * var(--drift, 0.6%))); }
+  to   { transform: translateX(var(--drift, 0.6%)); }
+}
+
+body[data-theme="night"] .world-far,  body:not([data-theme]) .world-far  { background-image: url('assets/world/far-night.avif'); }
+body[data-theme="night"] .world-mid,  body:not([data-theme]) .world-mid  { background-image: url('assets/world/mid-night.avif'); }
+body[data-theme="night"] .world-near, body:not([data-theme]) .world-near { background-image: url('assets/world/near-night.avif'); }
+body[data-theme="day"] .world-far  { background-image: url('assets/world/far-day.avif'); }
+body[data-theme="day"] .world-mid  { background-image: url('assets/world/mid-day.avif'); }
+body[data-theme="day"] .world-near { background-image: url('assets/world/near-day.avif'); }
+
+/* The painted art is lit warmly; pull the night set toward moonlight. */
+body[data-theme="night"] .world, body:not([data-theme]) .world { filter: brightness(0.82) saturate(0.9); }
+
+/* While a question is on screen the scenery steps back so the text and
+   answer buttons stay the clearest thing on the page. */
+body[data-theme="day"][data-screen="gameScreen"] .world { opacity: 0.55; }
+/* At night fading would let the bright WebGL ground show through and wash
+   the scene out, so darken the layers instead of making them transparent. */
+body[data-theme="night"][data-screen="gameScreen"] .world,
+body:not([data-theme])[data-screen="gameScreen"] .world { filter: brightness(0.5) saturate(0.85); }
+
+/* Daily challenge: its own sunset layers in either theme (set by applyScene). */
+body[data-scene="sunset"] .world-far  { background-image: url('assets/world/far-sunset.avif'); }
+body[data-scene="sunset"] .world-mid  { background-image: url('assets/world/mid-sunset.avif'); }
+body[data-scene="sunset"] .world-near { background-image: url('assets/world/near-sunset.avif'); }
+body[data-scene="sunset"] .world { filter: none; opacity: 1; }
+body[data-scene="sunset"][data-screen="gameScreen"] .world { filter: brightness(0.62) saturate(0.9); opacity: 1; }
+/* The night badges are mostly see-through; over the pink sunset sky their
+   coloured text lost contrast, so give them a dark base under the tint. */
+body[data-scene="sunset"]:not([data-theme="day"]) .category-badge { box-shadow: inset 0 0 0 100px rgba(20,8,40,0.72); }
+
 .overlay {
   position: fixed;
   top: 0; left: 0;
@@ -195,34 +267,35 @@ body[data-screen="gameScreen"] #btnPause { display: flex; }
    START SCREEN
    ============================================================ */
 .game-logo {
-  width: 130px; height: 130px;
-  background: radial-gradient(circle, var(--fill-gold-bright), var(--fill-gold), var(--brown));
-  border-radius: 50%;
+  width: 150px; height: 150px;
   display: flex; align-items: center; justify-content: center;
   margin-bottom: 16px;
-  box-shadow: 0 0 60px rgba(212,160,23,0.5), 0 0 120px rgba(212,160,23,0.2);
   animation: logoPulse 3s ease-in-out infinite;
   position: relative;
 }
-.game-logo::after {
+/* Soft golden halo behind the emblem; the emblem carries its own frame. */
+.game-logo::before {
   content: '';
   position: absolute;
-  inset: -4px;
+  inset: 12%;
   border-radius: 50%;
-  border: 2px solid var(--gold-bright);
+  background: radial-gradient(circle, rgba(255,215,0,0.45), rgba(212,160,23,0) 70%);
+  filter: blur(18px);
   animation: logoRing 3s ease-in-out infinite;
 }
 @keyframes logoPulse {
   0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.05); }
+  50% { transform: scale(1.04); }
 }
 @keyframes logoRing {
-  0%, 100% { opacity: 0.3; transform: scale(1); }
-  50% { opacity: 0.8; transform: scale(1.1); }
+  0%, 100% { opacity: 0.5; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.15); }
 }
-.logo-icon {
-  font-size: 60px;
-  filter: drop-shadow(0 2px 8px rgba(0,0,0,0.3));
+.logo-img {
+  position: relative;
+  width: 100%; height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 14px rgba(0,0,0,0.35));
 }
 
 .game-title {
@@ -285,6 +358,13 @@ body[data-screen="gameScreen"] #btnPause { display: flex; }
   min-height: 76px;
   text-align: center;
 }
+/* ---- painted game icons (assets/icons) ---- */
+.gi { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3)); }
+.gi-mode { width: 40px; height: 40px; margin-bottom: 2px; }
+.gi-badge { display: inline-block; width: 1.6em; height: 1.6em; vertical-align: middle; margin-inline-end: 6px; filter: none; }
+.gi-toast { display: inline-block; width: 2em; height: 2em; vertical-align: middle; margin-inline-end: 8px; }
+.gi-fallback { line-height: 1; }
+.gi-bar { width: 24px; height: 24px; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.45)); }
 .mode-label { font-size: 1.05rem; font-weight: 800; line-height: 1.2; }
 /* The rules of each mode used to exist only inside aria-label, so a sighted
    player could not learn that one mistake ends a survival round until it did. */
@@ -378,7 +458,7 @@ body[data-theme="day"] .mode-btn.completed { background: linear-gradient(135deg,
   box-shadow: 0 8px 24px rgba(0,0,0,0.3);
 }
 .difficulty-btn:focus-visible { outline: 3px solid var(--gold-bright); outline-offset: 3px; }
-.difficulty-icon { font-size: 2.5rem; }
+.difficulty-icon { font-size: 2.5rem; width: 56px; height: 56px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
 .difficulty-info { flex: 1; }
 .difficulty-label { font-size: 1.2rem; font-weight: 800; color: var(--gold-bright); }
 .difficulty-meta { font-size: 0.85rem; color: var(--sand); opacity: 0.85; margin-top: 2px; }
@@ -401,7 +481,7 @@ body[data-theme="day"] .mode-btn.completed { background: linear-gradient(135deg,
   gap: 8px;
   padding: 14px 10px;
 }
-.category-grid .difficulty-icon { font-size: 2rem; }
+.category-grid .difficulty-icon { font-size: 2rem; width: 48px; height: 48px; }
 .category-grid .difficulty-label { font-size: 1rem; }
 .category-grid .difficulty-btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
 
@@ -454,9 +534,13 @@ body[data-theme="day"] .mode-btn.completed { background: linear-gradient(135deg,
 
 .timer-container {
   width: 100%;
-  margin-bottom: 18px;
+  margin-bottom: 14px;
   position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
+.timer-container .timer-bar-bg { flex: 1; }
 .timer-bar-bg {
   width: 100%;
   height: 8px;
@@ -480,13 +564,37 @@ body[data-theme="day"] .mode-btn.completed { background: linear-gradient(135deg,
   50% { opacity: 0.6; }
 }
 .timer-text {
-  position: absolute;
-  top: -26px;
-  left: 50%;
-  transform: translateX(-50%);
+  min-width: 2ch;
+  text-align: center;
   font-size: 1.05rem;
   font-weight: 700;
   color: var(--sand-light);
+  font-variant-numeric: tabular-nums;
+}
+/* The lantern sits beside the clock: calm, then flickering, then pulsing
+   red in the last seconds. */
+.timer-lantern {
+  width: 28px; height: 28px;
+  flex-shrink: 0;
+  transform-origin: 50% 0;
+}
+.timer-container[data-phase="warning"] .timer-lantern { animation: lanternSwing 1.4s ease-in-out infinite; }
+.timer-container[data-phase="danger"] .timer-lantern {
+  animation: lanternSwing 0.5s ease-in-out infinite, lanternGlow 0.5s ease-in-out infinite;
+}
+.timer-container[data-phase="danger"] .timer-text { color: #FF6B6B; animation: timerBeat 0.5s ease-in-out infinite; }
+body[data-theme="day"] .timer-container[data-phase="danger"] .timer-text { color: #B3261E; }
+@keyframes lanternSwing {
+  0%, 100% { transform: rotate(-7deg); }
+  50% { transform: rotate(7deg); }
+}
+@keyframes lanternGlow {
+  0%, 100% { filter: drop-shadow(0 0 2px rgba(255,80,60,0.4)); }
+  50% { filter: drop-shadow(0 0 10px rgba(255,80,60,0.95)) brightness(1.25); }
+}
+@keyframes timerBeat {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.3); }
 }
 
 .question-row {
@@ -554,24 +662,29 @@ body[data-theme="day"] .cat-literature { color: #7A2E7A; }
 body[data-theme="day"] .btn-fifty { background: linear-gradient(135deg, var(--accent-teal), #044A4C); }
 .btn-fifty:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
 
+/* Parchment card (Phase 5): a painted frame drawn with border-image, so the
+   gold corners keep their size while the straight edges and the parchment
+   stretch to any question length. The text is dark ink in both themes. */
 .question-card {
   width: 100%;
-  background: var(--card-bg);
-  backdrop-filter: blur(20px);
-  border: 1px solid var(--card-border);
+  border: 40px solid transparent;
+  border-image: url("assets/ui/card-frame.avif") 180 fill / 40px stretch;
+  /* Shows if the frame image cannot load, so the dark text stays readable. */
+  background: #F1E2B8 padding-box;
   border-radius: 22px;
-  padding: 24px 22px;
+  padding: 2px 6px;
   margin-bottom: 14px;
   text-align: center;
-  box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+  filter: drop-shadow(0 16px 30px rgba(0,0,0,0.38));
 }
 .question-text {
   font-family: 'Amiri', 'Noto Naskh Arabic', 'Times New Roman', serif;
   font-size: 1.3rem;
   line-height: 1.85;
-  color: var(--text);
-  font-weight: 400;
+  color: #3A2210;
+  font-weight: 700;
 }
+body[data-theme="night"] .question-card { filter: drop-shadow(0 16px 34px rgba(0,0,0,0.55)) brightness(0.94); }
 
 .answers-grid {
   width: 100%;
@@ -655,6 +768,11 @@ body[data-theme="day"] .answer-btn { background: rgba(255,255,255,0.6); border-c
 }
 body[data-theme="day"] .answer-btn.correct { background: rgba(21,127,67,0.16) !important; }
 body[data-theme="day"] .answer-btn.reveal-correct { background: rgba(21,127,67,0.10) !important; }
+/* Day-theme AA after answering: the darker green holds 4.5:1 on the tinted
+   button, and the spent options fade less so they can still be read back. */
+body[data-theme="day"] .answer-btn.correct,
+body[data-theme="day"] .answer-btn.reveal-correct { color: #0B5B2E !important; }
+body[data-theme="day"] .answer-btn.disabled:not(.correct):not(.reveal-correct):not(.wrong) { opacity: 0.72; }
 body[data-theme="day"] .answer-btn.wrong { background: rgba(179,38,30,0.14) !important; }
 
 /* The wrong answer shook; the right one only changed colour, so the reward
@@ -715,7 +833,13 @@ body[data-theme="day"] .answer-btn.wrong { background: rgba(179,38,30,0.14) !imp
   animation: fadeSlideUp 0.4s ease;
 }
 .explanation-card.visible { display: flex; }
-.explanation-icon { font-size: 1.8rem; flex-shrink: 0; }
+.explanation-icon { font-size: 1.8rem; flex-shrink: 0; width: 72px; height: 72px; display: flex; align-items: center; justify-content: center; }
+/* The owl hops in each time it reacts (animation stripped under reduced motion). */
+.owl-react { animation: owlHop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); transform-origin: 50% 100%; }
+@keyframes owlHop {
+  0% { transform: scale(0.6) translateY(12px); opacity: 0; }
+  100% { transform: scale(1) translateY(0); opacity: 1; }
+}
 .explanation-text {
   flex: 1;
   font-size: 0.95rem;
@@ -754,6 +878,19 @@ body[data-theme="day"] .answer-btn.wrong { background: rgba(179,38,30,0.14) !imp
   color: #fff;
   pointer-events: none;
 }
+@media (max-width: 560px) {
+  .streak-display { top: calc(64px + env(safe-area-inset-top)); }
+}
+.streak-display { display: flex; align-items: center; gap: 4px; padding-inline-start: 14px; }
+.streak-flame { width: 30px; height: 30px; margin-top: -8px; transition: transform 0.3s; transform-origin: 50% 90%; animation: flameFlicker 0.9s ease-in-out infinite; }
+.streak-display[data-tier="2"] .streak-flame { transform: scale(1.25); }
+.streak-display[data-tier="3"] .streak-flame { transform: scale(1.5); }
+.streak-display[data-tier="2"] { box-shadow: 0 4px 26px rgba(255,140,40,0.7); }
+.streak-display[data-tier="3"] { box-shadow: 0 0 34px rgba(255,200,60,0.85), 0 4px 20px rgba(255,107,53,0.6); }
+@keyframes flameFlicker {
+  0%, 100% { filter: drop-shadow(0 0 3px rgba(255,170,40,0.7)); }
+  50% { filter: drop-shadow(0 0 8px rgba(255,200,60,1)) brightness(1.1); }
+}
 .streak-display.visible {
   opacity: 1;
   animation: streakBounce 0.5s cubic-bezier(0.68, -0.55, 0.27, 1.55);
@@ -779,6 +916,8 @@ body[data-theme="day"] .answer-btn.wrong { background: rgba(179,38,30,0.14) !imp
 
 .result-emoji {
   font-size: 72px;
+  width: 160px; height: 160px;
+  display: flex; align-items: center; justify-content: center;
   margin-bottom: 8px;
   animation: resultBounce 1s cubic-bezier(0.68, -0.55, 0.27, 1.55);
 }
@@ -901,18 +1040,28 @@ body[data-theme="day"] .btn-share { background: rgba(0,0,0,0.06); border-color: 
   border-radius: 14px;
   padding: 12px;
   margin-bottom: 8px;
-  opacity: 0.55;
   transition: all 0.2s;
 }
+/* Locked achievements used to fade the whole row to 55%, which took the
+   description below AA. The grey icon, lock badge and dashed border now say
+   "locked" while the text stays readable. */
+.achievement-item:not(.unlocked) { border-style: dashed; }
 .achievement-item.unlocked {
-  opacity: 1;
   border-color: var(--gold);
   box-shadow: 0 4px 16px rgba(212,160,23,0.2);
 }
-.achievement-icon { font-size: 2rem; width: 44px; text-align: center; }
+.achievement-icon { font-size: 2rem; width: 48px; height: 48px; flex-shrink: 0; position: relative; display: flex; align-items: center; justify-content: center; }
+.achievement-item:not(.unlocked) .achievement-icon .gi { filter: grayscale(1) brightness(0.7); }
+.achievement-lock {
+  position: absolute; bottom: -4px; left: -4px;
+  font-size: 0.95rem; line-height: 1;
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,0.6));
+}
 .achievement-info { flex: 1; }
 .achievement-label { font-weight: 800; color: var(--gold-bright); font-size: 1rem; }
 .achievement-desc { font-size: 0.82rem; color: var(--sand); margin-top: 2px; }
+/* Scrollable lists take keyboard focus so they can be scrolled without a mouse. */
+.list-container:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
 
 .achievements-meta {
   background: rgba(212,160,23,0.15);
@@ -1110,6 +1259,12 @@ input.setting-toggle:checked + .toggle-switch::after {
   pointer-events: none;
   overflow: hidden;
 }
+.fx-sprite {
+  position: fixed;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+.particle.sand { position: fixed; border-radius: 40%; }
 .particle {
   position: absolute;
   width: 8px;
@@ -1148,7 +1303,8 @@ body[data-theme="day"] .pause-overlay { background: rgba(60,40,20,0.45); }
   gap: 10px;
   animation: fadeSlideUp 0.3s ease;
 }
-.pause-icon { font-size: 42px; }
+.pause-icon { font-size: 42px; width: 120px; height: 120px; margin: 0 auto 4px; display: flex; align-items: center; justify-content: center; }
+.owl-review { width: 96px; height: 96px; margin: 0 auto 8px; flex-shrink: 0; }
 .pause-title {
   font-family: 'Amiri', 'Noto Naskh Arabic', 'Times New Roman', serif;
   font-size: 1.6rem;
@@ -1260,12 +1416,11 @@ body[data-reduced-motion="1"] *::after {
    ============================================================ */
 @media (max-width: 500px) {
   .game-title { font-size: 2.1rem; }
-  .game-logo { width: 100px; height: 100px; margin-bottom: 12px; }
-  .logo-icon { font-size: 46px; }
+  .game-logo { width: 116px; height: 116px; margin-bottom: 12px; }
   .question-text { font-size: 1.1rem; line-height: 1.7; }
   .answers-grid { gap: 8px; }
   .answer-btn { padding: 12px 8px; font-size: 0.88rem; min-height: 56px; }
-  .question-card { padding: 18px 14px; }
+  .question-card { padding: 0 2px; border-width: 30px; border-image-width: 30px; }
   .result-score { font-size: 2.6rem; }
   .result-emoji { font-size: 56px; }
   .stats-grid { gap: 6px; }
@@ -1275,7 +1430,7 @@ body[data-reduced-motion="1"] *::after {
   .difficulty-btn { padding: 14px 12px; }
   .difficulty-label { font-size: 1.05rem; }
   .section-title { font-size: 1.5rem; }
-  .achievement-icon { font-size: 1.6rem; width: 36px; }
+  .achievement-icon { font-size: 1.6rem; width: 42px; height: 42px; }
   .achievement-label { font-size: 0.92rem; }
   .achievement-desc { font-size: 0.76rem; }
   .game-container { padding: 14px; }
