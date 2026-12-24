@@ -19,6 +19,8 @@ const Scene = (() => {
   // decorative there, and a full-rate shaded sky sphere plus 3200-quad ground
   // is a real battery and thermal cost on mid-range phones.
   const IDLE_FPS = 24;
+  // In a round the player is reading, not watching the dunes: 30 is plenty.
+  const ACTIVE_FPS = 30;
 
   const THEMES = {
     night: {
@@ -168,6 +170,9 @@ const Scene = (() => {
   let userReducedMotion = false;
   let active = false;         // true while the game screen is showing
   let hidden = false;         // document.hidden
+  let paused = false;         // round paused: hold the last frame
+  let pausedAt = 0;
+  let lastT = 0;              // scene time of the last frame drawn
   let contextLost = false;    // the GPU dropped our context; wait for restore
   let lastDraw = 0;
   let sandBase = null, sandPos = null;
@@ -448,20 +453,29 @@ const Scene = (() => {
     render(0);
   }
 
+  // Nothing is scheduled to repaint the canvas in these states, so anything
+  // that clears it (resize, theme change, context restore) has to draw once.
+  function renderIfStopped() {
+    if (motionOff()) renderStill();
+    else if (paused) render(lastT);
+  }
+
   function frame(now) {
     rafId = 0;
-    if (motionOff() || hidden || contextLost) return;
+    if (motionOff() || hidden || paused || contextLost) return;
 
-    // Off the game screen the background is decoration; drawing it 60 times a
-    // second is a battery cost with no gameplay benefit.
-    const budget = active ? 0 : 1000 / IDLE_FPS;
-    if (now - lastDraw < budget) {
+    // The background is decoration; drawing it at the display's full rate is a
+    // battery cost with no gameplay benefit. The few ms of slack keep a frame
+    // that lands just short of the budget from being pushed a whole vsync.
+    const budget = 1000 / (active ? ACTIVE_FPS : IDLE_FPS);
+    if (now - lastDraw < budget - 4) {
       rafId = requestAnimationFrame(frame);
       return;
     }
     lastDraw = now;
 
     const t = elapsed();
+    lastT = t;
     cameraEye = [
       Math.sin(t * 0.1) * 2,
       8 + Math.sin(t * 0.15) * 0.5,
@@ -475,7 +489,7 @@ const Scene = (() => {
   }
 
   function startLoop() {
-    if (rafId || motionOff() || hidden || contextLost || !initialized) return;
+    if (rafId || motionOff() || hidden || paused || contextLost || !initialized) return;
     rafId = requestAnimationFrame(frame);
   }
 
@@ -498,7 +512,7 @@ const Scene = (() => {
     if (moon && moon.edge && meshes.moon) {
       meshes.moon.model = meshes.moonGlow.model = GL.m4.translation(...moonPosition(moon));
     }
-    if (motionOff()) renderStill();
+    renderIfStopped();
   }
 
   // ---- public -------------------------------------------------------------
@@ -574,7 +588,8 @@ const Scene = (() => {
       }
       buildScene();
       resize();
-      if (motionOff()) renderStill(); else startLoop();
+      renderIfStopped();
+      startLoop();
     });
 
     initialized = true;
@@ -599,13 +614,22 @@ const Scene = (() => {
     active = !!on;
   }
 
+  // Holds the scene still while the pause dialog is up. The clock is shifted by
+  // the time spent paused so the camera carries on instead of jumping.
+  function setPaused(on) {
+    if (!!on === paused) return;
+    paused = !!on;
+    if (paused) { pausedAt = performance.now(); stopLoop(); }
+    else { startTime += performance.now() - pausedAt; startLoop(); }
+  }
+
   function setTheme(theme) {
     if (!THEMES[theme] || theme === currentTheme) { currentTheme = theme; return; }
     currentTheme = theme;
     if (!initialized || !gl) return;
     buildScene();
-    if (motionOff()) renderStill();
+    renderIfStopped();
   }
 
-  return { init, setTheme, setReducedMotion, setActive };
+  return { init, setTheme, setReducedMotion, setActive, setPaused };
 })();

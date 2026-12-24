@@ -103,6 +103,23 @@ function pickQuestions(pool, count, opts = {}, rng = Math.random) {
   return shuffleArrayWith(selected, rng);
 }
 
+// Keep at most `perCat` questions of difficulty `d` in each category (every
+// other difficulty passes through). The easy band is deliberately deeper than
+// the rounds that mix difficulties need; without this, adding easy questions
+// would quietly make medium, daily and time-attack rounds easier. Which ones
+// are kept is random, preferring questions not in `exclude`.
+function limitBand(pool, d, perCat, rng = Math.random, exclude = new Set()) {
+  const shuffled = shuffleArrayWith(pool.filter(q => q.d === d), rng);
+  const fresh = shuffled.filter(q => !exclude.has(q._id));
+  const stale = shuffled.filter(q => exclude.has(q._id));
+  const taken = {};
+  const kept = fresh.concat(stale).filter(q => {
+    taken[q.cat] = (taken[q.cat] || 0) + 1;
+    return taken[q.cat] <= perCat;
+  });
+  return pool.filter(q => q.d !== d).concat(kept);
+}
+
 // Build a survival queue whose difficulty genuinely ramps: the first few
 // questions are easy, then easy/medium, then medium/hard, then hard —
 // instead of serving every easy question before the first medium one.
@@ -173,8 +190,11 @@ function scoreAnswer(timeTaken, streak, multiplier) {
 // single global record, which made "hard" strictly dominant (a perfect hard
 // round scored ~4.8x a perfect easy one) and left easy and medium unable to
 // ever register a personal best. One board per level fixes that.
-function boardKey(mode, difficulty) {
+// A single category gets its own board too: a record set in puzzles is not a
+// target for history. "All categories" keeps the plain mode:difficulty key.
+function boardKey(mode, difficulty, category = 'all') {
   if (mode === 'survival' || mode === 'timeattack' || mode === 'daily') return mode;
+  if (mode === 'category' && category !== 'all') return `${mode}:${difficulty}:${category}`;
   return `${mode}:${difficulty}`;
 }
 
@@ -219,7 +239,7 @@ function displayedDailyStreak(lastKey, storedStreak, todayKey) {
 if (typeof module !== 'undefined') {
   module.exports = {
     seedRandom, shuffleArrayWith, prepareQuestions, pickQuestions,
-    buildSurvivalQueue, questionId,
+    limitBand, buildSurvivalQueue, questionId,
     dailyKeyFor, dayBeforeKey, nextDailyStreak, displayedDailyStreak,
     SCORING, scoreAnswer, boardKey
   };

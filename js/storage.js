@@ -11,6 +11,7 @@ const Storage = (() => {
     DAILY: 'quiz_daily_last',
     DAILY_SCORE: 'quiz_daily_score',
     DAILY_STREAK: 'quiz_daily_streak',
+    DAILY_PROGRESS: 'quiz_daily_progress',
     CATS_PLAYED: 'quiz_cats_played',
     BEST_MODES: 'quiz_best_modes',
     RECENT: 'quiz_recent_questions',
@@ -25,6 +26,18 @@ const Storage = (() => {
       if (v === null) return fallback;
       try { return JSON.parse(v); } catch { return v; }
     } catch { return fallback; }
+  };
+
+  // A damaged or foreign value must read as "nothing saved": handing a caller
+  // an object where it expects a list used to throw inside endGame and leave
+  // the player on a finished round with no results screen.
+  const getList = (key) => {
+    const v = get(key, []);
+    return Array.isArray(v) ? v : [];
+  };
+  const getMap = (key) => {
+    const v = get(key, null);
+    return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
   };
 
   const set = (key, value) => {
@@ -42,7 +55,7 @@ const Storage = (() => {
   // One board per mode+difficulty (see boardKey in utils.js). BEST_MODES holds
   // them all; KEYS.BEST is the pre-boards global record, kept read-only so an
   // existing player's number is never silently erased.
-  const getBoards = () => get(KEYS.BEST_MODES, {}) || {};
+  const getBoards = () => getMap(KEYS.BEST_MODES);
   const getBoardBest = (key) => getBoards()[key] || 0;
   const setBoardBest = (key, score) => {
     const all = getBoards();
@@ -67,7 +80,7 @@ const Storage = (() => {
   const setTheme = (theme) => set(KEYS.THEME, theme);
 
   // History (last 10 games)
-  const getHistory = () => get(KEYS.HISTORY, []) || [];
+  const getHistory = () => getList(KEYS.HISTORY);
   const addHistory = (entry) => {
     const history = getHistory();
     history.unshift({ ...entry, date: new Date().toISOString() });
@@ -75,14 +88,14 @@ const Storage = (() => {
   };
 
   // Recently played question ids — keeps consecutive rounds from repeating
-  const getRecent = () => get(KEYS.RECENT, []) || [];
+  const getRecent = () => getList(KEYS.RECENT);
   const pushRecent = (ids, cap = 120) => {
     if (!ids || !ids.length) return;
     set(KEYS.RECENT, ids.concat(getRecent()).slice(0, cap));
   };
 
   // Achievements
-  const getAchievements = () => get(KEYS.ACHIEVEMENTS, []) || [];
+  const getAchievements = () => getList(KEYS.ACHIEVEMENTS);
   const unlockAchievement = (id) => {
     const list = getAchievements();
     if (!list.includes(id)) { list.push(id); set(KEYS.ACHIEVEMENTS, list); return true; }
@@ -92,10 +105,12 @@ const Storage = (() => {
   // Daily challenge (streak math lives in utils.js so it can be unit tested)
   const getDailyKey = () => dailyKeyFor(new Date());
   const isDailyDone = () => get(KEYS.DAILY) === getDailyKey();
-  const setDailyDone = (score) => {
-    const today = getDailyKey();
-    const streak = nextDailyStreak(get(KEYS.DAILY), get(KEYS.DAILY_STREAK, 0) || 0, today);
-    set(KEYS.DAILY, today);
+  // `key` is the day the round was *started*: a round that runs past midnight
+  // still belongs to the day whose questions it asked.
+  const setDailyDone = (score, key = getDailyKey()) => {
+    const streak = nextDailyStreak(get(KEYS.DAILY), get(KEYS.DAILY_STREAK, 0) || 0, key);
+    set(KEYS.DAILY, key);
+    remove(KEYS.DAILY_PROGRESS);
     set(KEYS.DAILY_SCORE, score);
     set(KEYS.DAILY_STREAK, streak);
     return streak;
@@ -103,6 +118,13 @@ const Storage = (() => {
   // Reflect a broken streak (a gap of more than one day) when reading it back.
   const getDailyStreak = () =>
     displayedDailyStreak(get(KEYS.DAILY), get(KEYS.DAILY_STREAK, 0) || 0, getDailyKey());
+  // An unfinished scored attempt. Only today's is ever returned, so leaving
+  // the daily challenge resumes it instead of handing out a fresh try.
+  const getDailyProgress = () => {
+    const p = getMap(KEYS.DAILY_PROGRESS);
+    return p.key === getDailyKey() ? p : null;
+  };
+  const setDailyProgress = (p) => set(KEYS.DAILY_PROGRESS, p);
   const getDailyScore = () => get(KEYS.DAILY_SCORE, 0) || 0;
 
   // ---- Accessibility / audio settings ----
@@ -115,14 +137,11 @@ const Storage = (() => {
   const isReducedMotion = () => get(KEYS.MOTION, false) === true || get(KEYS.MOTION) === 'true';
   const setReducedMotion = (v) => set(KEYS.MOTION, !!v);
 
-  const getKeybinds = () => {
-    const v = get(KEYS.KEYBINDS, null);
-    return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
-  };
+  const getKeybinds = () => getMap(KEYS.KEYBINDS);
   const setKeybinds = (map) => set(KEYS.KEYBINDS, map || {});
 
   // Categories played (for the category-explorer achievement)
-  const getPlayedCategories = () => get(KEYS.CATS_PLAYED, []) || [];
+  const getPlayedCategories = () => getList(KEYS.CATS_PLAYED);
   const addPlayedCategory = (cat) => {
     const list = getPlayedCategories();
     if (!list.includes(cat)) { list.push(cat); set(KEYS.CATS_PLAYED, list); }
@@ -143,6 +162,7 @@ const Storage = (() => {
     getRecent, pushRecent,
     getAchievements, unlockAchievement,
     isDailyDone, setDailyDone, getDailyStreak, getDailyScore, getDailyKey,
+    getDailyProgress, setDailyProgress,
     getBoardBest, setBoardBest,
     getVolume, setVolume,
     isReducedMotion, setReducedMotion,

@@ -10,17 +10,18 @@
 <meta name="description" content="تحدي العقول - مسابقة ثقافية عربية تختبر سرعة بديهتك بأسئلة في مجالات متنوعة">
 <title>تحدي العقول - مسابقة ثقافية</title>
 <!-- Link previews (WhatsApp, X, Telegram...). Most scrapers ignore a relative
-     og:image: once the game has a public address, make these two URLs absolute. -->
+     og:image, so these URLs are absolute: update them if the game moves. -->
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://abosalehg-ui.github.io/Challenges/">
 <meta property="og:locale" content="ar_AR">
 <meta property="og:title" content="تحدي العقول — مسابقة ثقافية عربية">
-<meta property="og:description" content="360 سؤالاً في 6 فئات و5 أوضاع لعب، مع تحدٍّ يومي جديد. تعمل بلا إنترنت.">
-<meta property="og:image" content="assets/share/og-image.jpg">
+<meta property="og:description" content="456 سؤالاً في 6 فئات و5 أوضاع لعب، مع تحدٍّ يومي جديد. تعمل بلا إنترنت.">
+<meta property="og:image" content="https://abosalehg-ui.github.io/Challenges/assets/share/og-image.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="شعار تحدي العقول فوق واحة صحراوية ليلاً مع البومة الحكيمة">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="assets/share/og-image.jpg">
+<meta name="twitter:image" content="https://abosalehg-ui.github.io/Challenges/assets/share/og-image.jpg">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -59,6 +60,8 @@
 <div class="streak-display" id="streakDisplay" aria-live="polite"><img class="gi streak-flame" id="streakFlame" src="assets/fx/flame-1.webp" loading="lazy" alt="" aria-hidden="true" width="40" height="40" decoding="async" data-fallback="🔥"> سلسلة: <span id="streakCount">0</span></div>
 <div class="bonus-popup" id="bonusPopup" aria-hidden="true"></div>
 <div class="particles-container" id="particles" aria-hidden="true"></div>
+
+<div class="sr-only" id="answerStatus" role="status"></div>
 
 <div class="game-container">
 
@@ -195,6 +198,7 @@
       <div class="result-label">نقطة</div>
       <div class="new-record" id="newRecord">🎉 رقم قياسي جديد!</div>
       <div class="mode-best" id="modeBest"></div>
+      <div class="new-achievements" id="newAchievements"></div>
       <div class="stats-grid">
         <div class="stat-item">
           <div class="stat-value" id="statCorrect">0</div>

@@ -3,7 +3,8 @@
 // Service-worker asset validator — zero dependencies.
 // Errors (exit 1): an ASSETS entry that doesn't exist on disk, or
 // a deployable file missing from ASSETS.
-// Warning: cached assets changed vs HEAD without a CACHE_NAME bump.
+// Cached assets changed without a CACHE_NAME bump: a warning for local edits
+// (vs HEAD), an error in CI, where BASE_SHA names the pull request's base.
 // ============================================================
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { execSync } from 'node:child_process';
@@ -54,6 +55,17 @@ try {
   }
 } catch {
   // not a git checkout — skip the bump check
+}
+
+// In CI the tree is always clean, so the check above can never fire there.
+const base = process.env.BASE_SHA;
+if (base) {
+  const git = (cmd) => execSync(`git ${cmd}`, { cwd: root, encoding: 'utf8' });
+  const cacheName = (src) => (src.match(/CACHE_NAME = '([^']+)'/) || [])[1];
+  const changed = git(`diff --name-only ${base}...HEAD`).split('\n').filter(f => listed.has(f));
+  if (changed.length && cacheName(git(`show ${base}:sw.js`)) === cacheName(swSrc)) {
+    err(`cached assets changed but CACHE_NAME did not: ${changed.join(', ')}`);
+  }
 }
 
 if (errors) {

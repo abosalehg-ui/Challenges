@@ -9,10 +9,29 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the CACHE_NAME check compares against the PR base
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Validate question bank & service worker
         run: npm run validate
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
       - name: Unit tests
         run: npm test
+
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Installed here rather than in package.json: the game has no dependencies.
+      - name: Install Playwright
+        run: |
+          npm install --no-save --no-package-lock playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Browser tests
+        run: npm run test:e2e
