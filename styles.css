@@ -362,7 +362,6 @@ body[data-screen="gameScreen"] #btnPause { display: flex; }
 .gi { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3)); }
 .gi-mode { width: 40px; height: 40px; margin-bottom: 2px; }
 .gi-badge { display: inline-block; width: 1.6em; height: 1.6em; vertical-align: middle; margin-inline-end: 6px; filter: none; }
-.gi-toast { display: inline-block; width: 2em; height: 2em; vertical-align: middle; margin-inline-end: 8px; }
 .gi-fallback { line-height: 1; }
 .gi-bar { width: 24px; height: 24px; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.45)); }
 .mode-label { font-size: 1.05rem; font-weight: 800; line-height: 1.2; }
@@ -742,7 +741,6 @@ body[data-theme="day"] .answer-btn { background: rgba(255,255,255,0.6); border-c
   background: rgba(46,204,113,0.3) !important;
   border-color: var(--correct) !important;
   color: var(--correct) !important;
-  animation: correctPop 0.4s cubic-bezier(0.68, -0.55, 0.27, 1.55);
 }
 .answer-btn.wrong {
   background: rgba(231,76,60,0.3) !important;
@@ -809,11 +807,6 @@ body[data-theme="day"] .answer-btn.wrong { background: rgba(179,38,30,0.14) !imp
   transition: opacity 0.4s;
 }
 
-@keyframes correctPop {
-  0% { transform: scale(1); }
-  50% { transform: scale(1.05); }
-  100% { transform: scale(1); }
-}
 @keyframes shake {
   0%, 100% { transform: translateX(0); }
   25% { transform: translateX(-8px); }
@@ -878,9 +871,6 @@ body[data-theme="day"] .answer-btn.wrong { background: rgba(179,38,30,0.14) !imp
   color: #fff;
   pointer-events: none;
 }
-@media (max-width: 560px) {
-  .streak-display { top: calc(64px + env(safe-area-inset-top)); }
-}
 .streak-display { display: flex; align-items: center; gap: 4px; padding-inline-start: 14px; }
 .streak-flame { width: 30px; height: 30px; margin-top: -8px; transition: transform 0.3s; transform-origin: 50% 90%; animation: flameFlicker 0.9s ease-in-out infinite; }
 .streak-display[data-tier="2"] .streak-flame { transform: scale(1.25); }
@@ -918,7 +908,7 @@ body[data-theme="day"] .answer-btn.wrong { background: rgba(179,38,30,0.14) !imp
   font-size: 72px;
   width: 160px; height: 160px;
   display: flex; align-items: center; justify-content: center;
-  margin-bottom: 8px;
+  margin: 0 auto 8px;
   animation: resultBounce 1s cubic-bezier(0.68, -0.55, 0.27, 1.55);
 }
 @keyframes resultBounce {
@@ -965,6 +955,23 @@ body[data-theme="day"] .answer-btn.wrong { background: rgba(179,38,30,0.14) !imp
   margin-bottom: 14px;
 }
 .mode-best.visible { display: block; }
+.new-achievements { display: none; margin-bottom: 14px; }
+.new-achievements.visible { display: block; }
+.new-achievements-title { font-weight: 800; color: var(--gold-bright); margin-bottom: 8px; }
+.new-achievements ul { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.new-achievements li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  border: 1px solid var(--gold);
+  background: rgba(212,160,23,0.12);
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+.new-achievements .gi { width: 28px; height: 28px; }
 @keyframes newRecordPulse {
   0%, 100% { box-shadow: 0 0 20px rgba(212,160,23,0.5); }
   50% { box-shadow: 0 0 40px rgba(212,160,23,0.8); }
@@ -1184,7 +1191,17 @@ input.setting-toggle:focus-visible + .toggle-switch {
   border-radius: 50%;
   transition: all 0.2s;
 }
-input.setting-toggle { display: none; }
+/* Hidden visually only: display:none also removed the switches from the tab
+   order, leaving "reduce motion" unreachable without a pointer. */
+.sr-only, input.setting-toggle {
+  position: absolute;
+  width: 1px; height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.setting-row label { position: relative; }
 input.setting-toggle:checked + .toggle-switch { background: var(--correct); }
 input.setting-toggle:checked + .toggle-switch::after {
   inset-inline-end: calc(100% - 25px);
@@ -1223,7 +1240,7 @@ input.setting-toggle:checked + .toggle-switch::after {
 }
 .share-toast.visible { transform: translateX(-50%) translateY(0); }
 .share-toast[data-type="wrong"] { background: var(--wrong); }
-.share-toast[data-type="achieve"] {
+.share-toast[data-type="info"] {
   background: linear-gradient(135deg, var(--fill-gold), var(--fill-orange));
   color: var(--brown-dark);
 }
@@ -1433,9 +1450,51 @@ body[data-reduced-motion="1"] *::after {
   .achievement-icon { font-size: 1.6rem; width: 42px; height: 42px; }
   .achievement-label { font-size: 0.92rem; }
   .achievement-desc { font-size: 0.76rem; }
-  .game-container { padding: 14px; }
+  .game-container { padding-inline: 14px; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
 }
 
-@media (max-width: 360px) {
-  .answers-grid { grid-template-columns: 1fr; }
+/* Up to this width the centred column runs under the fixed top bar. The
+   scrolling area starts below the bar instead, so nothing — the score above
+   all — can slide beneath the buttons, scrolled or not. */
+@media (max-width: 1000px) {
+  .game-container {
+    --bar: calc(58px + env(safe-area-inset-top));
+    margin-top: var(--bar);
+    height: calc(100vh - var(--bar));
+    height: calc(100dvh - var(--bar));
+    padding-top: 6px;
+  }
 }
+/* The streak pill takes the free end of the bar's row on phones; centred, it
+   sat on top of the score line. */
+@media (max-width: 560px) {
+  .streak-display {
+    top: calc(14px + env(safe-area-inset-top));
+    left: calc(12px + env(safe-area-inset-left));
+    padding: 6px 14px 6px 12px;
+    font-size: 0.88rem;
+    transform: none;
+  }
+  .streak-display.visible { animation-name: streakBouncePhone; }
+  .streak-flame { width: 24px; height: 24px; margin-top: -4px; }
+}
+@keyframes streakBouncePhone {
+  from { transform: scale(0.5); }
+  to { transform: scale(1); }
+}
+/* Short phones: tighten the round so question, answers and explanation share
+   one screen. */
+@media (max-width: 560px) and (max-height: 760px) {
+  .game-header { margin-bottom: 6px; }
+  .score-display, .question-counter { padding: 4px 12px; }
+  .timer-container { margin-bottom: 6px; }
+  .question-row { margin-bottom: 6px; }
+  .question-card { margin-bottom: 8px; border-width: 24px; border-image-width: 24px; }
+  .question-text { font-size: 1.05rem; line-height: 1.55; }
+  .answer-btn { min-height: 48px; padding: 8px; }
+  .explanation-card { margin-top: 8px; padding: 10px; gap: 8px; }
+  .explanation-icon { width: 52px; height: 52px; }
+  .explanation-text { font-size: 0.88rem; line-height: 1.5; }
+  .explanation-next { padding: 10px 14px; }
+}
+

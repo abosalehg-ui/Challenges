@@ -11,7 +11,7 @@ const require = createRequire(import.meta.url);
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const {
   seedRandom, shuffleArrayWith, prepareQuestions, pickQuestions,
-  buildSurvivalQueue, questionId,
+  limitBand, buildSurvivalQueue, questionId,
   dailyKeyFor, dayBeforeKey, nextDailyStreak, displayedDailyStreak,
   SCORING, scoreAnswer, boardKey
 } = require(join(root, 'js', 'utils.js'));
@@ -172,8 +172,8 @@ test('the speed bonus is floored, so a reflex tap cannot outscore reading', () =
 test('blind tapping no longer beats careful play in time-attack', () => {
   // The measured exploit, as a regression guard. A 120s round, a ~270ms tap
   // cycle at chance accuracy, against reading each question in 4s and getting
-  // it right. Both now include the 3s penalty a wrong answer costs.
-  const ROUND_S = 120, PENALTY_S = 3;
+  // it right. Both include the 4s penalty a wrong answer costs.
+  const ROUND_S = 120, PENALTY_S = 4;
   const run = (cycleS, accuracy) => {
     let t = 0, score = 0, streak = 0, answered = 0;
     while (t < ROUND_S) {
@@ -231,4 +231,25 @@ test('boardKey separates difficulty levels but not arcade modes', () => {
     assert.equal(boardKey(mode, 'medium'), mode);
     assert.equal(boardKey(mode, 'hard'), mode);
   }
+});
+
+test('each category keeps its own board, and "all" keeps the shared one', () => {
+  assert.notEqual(boardKey('category', 'easy', 'puzzle'), boardKey('category', 'easy', 'history'));
+  assert.equal(boardKey('category', 'easy', 'all'), 'category:easy');
+  assert.equal(boardKey('classic', 'easy', 'puzzle'), 'classic:easy');
+});
+
+test('limitBand caps one difficulty per category and prefers fresh questions', () => {
+  const pool = [];
+  for (const cat of ['a', 'b']) {
+    for (let i = 0; i < 10; i++) pool.push({ cat, d: 1, _id: `${cat}1${i}` });
+    for (let i = 0; i < 5; i++) pool.push({ cat, d: 2, _id: `${cat}2${i}` });
+  }
+  const seen = new Set(['a10', 'a11', 'a12', 'a13', 'a14', 'a15']);
+  const out = limitBand(pool, 1, 4, seedRandom('x'), seen);
+  for (const cat of ['a', 'b']) {
+    assert.equal(out.filter(q => q.cat === cat && q.d === 1).length, 4);
+    assert.equal(out.filter(q => q.cat === cat && q.d === 2).length, 5);
+  }
+  assert.ok(out.every(q => !seen.has(q._id)));
 });

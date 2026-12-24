@@ -14,8 +14,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const file = join(root, 'data', 'questions.json');
 
 // Per-category targets so every mode can fill a full round from a
-// single category (hard needs 20 of d2-3; easy needs 10 of d1)
-const TARGETS = { 1: 14, 2: 28, 3: 18 };
+// single category, and so an easy round only starts repeating after three
+const TARGETS = { 1: 30, 2: 28, 3: 18 };
 
 let errors = 0;
 let warnings = 0;
@@ -93,7 +93,7 @@ const dist = {};
 categories.forEach(c => { dist[c] = { 1: 0, 2: 0, 3: 0 }; });
 questions.forEach(q => { if (dist[q.cat] && dist[q.cat][q.d] !== undefined) dist[q.cat][q.d]++; });
 
-console.log('\nDistribution (target per category: d1 ≥ 14, d2 ≥ 28, d3 ≥ 18):');
+console.log('\nDistribution (target per category: d1 ≥ 30, d2 ≥ 28, d3 ≥ 18):');
 console.log('category      |  d1 |  d2 |  d3 | total');
 console.log('--------------|-----|-----|-----|------');
 for (const c of categories) {

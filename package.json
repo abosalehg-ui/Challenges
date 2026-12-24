@@ -5,6 +5,7 @@
   "scripts": {
     "serve": "python3 -m http.server 8000",
     "validate": "node scripts/validate-questions.mjs && node scripts/validate-sw.mjs",
-    "test": "node --test scripts/tests/*.test.mjs"
+    "test": "node --test scripts/tests/*.test.mjs",
+    "test:e2e": "node --test scripts/tests/e2e/*.test.mjs"
   }
 }

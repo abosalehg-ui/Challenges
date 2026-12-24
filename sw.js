@@ -3,7 +3,7 @@
 // ============================================================
 // CACHE_NAME must be bumped on every release that changes any cached asset,
 // and ASSETS must list every deployable file (checked by scripts/validate-sw.mjs)
-const CACHE_NAME = 'mind-challenge-v19';
+const CACHE_NAME = 'mind-challenge-v20';
 const ASSETS = [
   './',
   './index.html',
@@ -183,6 +183,11 @@ const OPTIONAL = new Set([
   './assets/fx/star.webp'
 ]);
 
+// 'no-cache' revalidates with the server instead of trusting the browser's HTTP
+// cache. The host serves files with max-age=600, so without it a release could
+// be precached from ten-minute-old copies and stay stale until the next bump.
+const fresh = (url) => new Request(url, { cache: 'no-cache' });
+
 self.addEventListener('install', (event) => {
   const core = ASSETS.filter((a) => !OPTIONAL.has(a));
   const optional = ASSETS.filter((a) => OPTIONAL.has(a));
@@ -190,10 +195,10 @@ self.addEventListener('install', (event) => {
     caches.open(CACHE_NAME).then((cache) =>
       // addAll is atomic: if any critical asset fails, install fails and the
       // old worker keeps serving — no half-cached, partially-broken release.
-      cache.addAll(core).then(() =>
+      cache.addAll(core.map(fresh)).then(() =>
         Promise.all(
           optional.map((url) =>
-            cache.add(url).catch((err) => console.warn('Failed to cache', url, err))
+            cache.add(fresh(url)).catch((err) => console.warn('Failed to cache', url, err))
           )
         )
       )

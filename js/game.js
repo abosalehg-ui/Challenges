@@ -37,8 +37,13 @@ const TA_DIFFS = [1, 2];
 // downside to guessing at all, and blind tapping outscored careful play:
 // measured at 15,090 points for tapping through 442 questions against 5,400
 // for answering 28 in a row correctly. The clock is the only currency the
-// mode has, so that is what a mistake spends.
-const TA_WRONG_PENALTY_S = 3;
+// mode has, so that is what a mistake spends. Three seconds stopped tapping
+// from beating good play but still let it beat a weak player who reads.
+const TA_WRONG_PENALTY_S = 4;
+
+// Rounds that mix difficulties see at most this many easy questions per
+// category — see limitBand in utils.js.
+const EASY_PER_CATEGORY = 14;
 
 // Time-attack pacing. Every millisecond here is taken straight out of the
 // player's 120 seconds, so the reveal is only long enough to read the result:
@@ -111,7 +116,10 @@ let gameState = {
   answeredCount: 0,
   eliminated: false,
   qStartRemaining: 0,
+  resumeLeft: 0,         // seconds left on a resumed daily question
   dailyPractice: false,
+  dailyKey: '',          // the day a daily round was started on
+  unlocked: [],          // achievements earned by the round just finished
   exitArmed: false,
   exitTimer: null
 };
@@ -202,7 +210,18 @@ const roundClock = createClock();
 // ============================================================
 // LOAD QUESTIONS
 // ============================================================
-async function loadQuestions(attempt = 0) {
+// One load at a time: a tap that arrives while the bank is still downloading
+// joins the download in flight instead of starting a second one.
+let questionsLoading = null;
+function loadQuestions() {
+  if (allQuestions.length) return Promise.resolve(true);
+  if (!questionsLoading) {
+    questionsLoading = fetchQuestions().finally(() => { questionsLoading = null; });
+  }
+  return questionsLoading;
+}
+
+async function fetchQuestions(attempt = 0) {
   try {
     const res = await fetch('data/questions.json');
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -218,7 +237,7 @@ async function loadQuestions(attempt = 0) {
     console.error('Failed to load questions:', e);
     if (attempt < 3) {
       await new Promise(r => setTimeout(r, 500 * (attempt + 1)));
-      return loadQuestions(attempt + 1);
+      return fetchQuestions(attempt + 1);
     }
     showToast('❌ تعذّر تحميل الأسئلة — تحقق من الاتصال', 'wrong');
     return false;
@@ -243,7 +262,7 @@ const DIFF_POOLS = {
 // Easy/medium only — see TA_DIFFS. Falls back to the whole bank if a future
 // edit ever leaves those bands empty, so the mode can never fail to start.
 function timeAttackPool() {
-  const pool = allQuestions.filter(q => TA_DIFFS.includes(q.d));
+  const pool = limitBand(allQuestions.filter(q => TA_DIFFS.includes(q.d)), 1, EASY_PER_CATEGORY);
   return pool.length ? pool : allQuestions;
 }
 
@@ -258,8 +277,8 @@ function selectQuestions() {
   }
 
   if (gameState.mode === 'daily') {
-    const seeded = seedRandom(Storage.getDailyKey());
-    const picked = pickQuestions(allQuestions, 10, {}, seeded);
+    const seeded = seedRandom(gameState.dailyKey);
+    const picked = pickQuestions(limitBand(allQuestions, 1, EASY_PER_CATEGORY, seeded), 10, {}, seeded);
     // A practice replay draws the same ten questions but reshuffles them, so
     // it re-tests the player instead of replaying a memorised order.
     return gameState.dailyPractice
@@ -274,7 +293,11 @@ function selectQuestions() {
     diffPools: DIFF_POOLS[gameState.difficulty],
     exclude: new Set(Storage.getRecent())
   };
-  const picked = prepareQuestions(pickQuestions(allQuestions, gameState.questionsCount, opts), Math.random);
+  // Easy rounds draw on the whole easy band; the others keep it in proportion.
+  const pool = gameState.difficulty === 'easy'
+    ? allQuestions
+    : limitBand(allQuestions, 1, EASY_PER_CATEGORY, Math.random, opts.exclude);
+  const picked = prepareQuestions(pickQuestions(pool, gameState.questionsCount, opts), Math.random);
   Storage.pushRecent(picked.map(q => q._id));
   return picked;
 }
@@ -308,6 +331,10 @@ function showScreen(id) {
   const el = $(id);
   el.classList.add('active');
   gameState.screen = id;
+  // Leaving settings mid-rebind used to keep the capture armed, so the next
+  // round's keypresses were swallowed as shortcuts instead of answers.
+  if (id !== 'settingsScreen') listeningFor = null;
+  if (id !== 'startScreen') armBackGuard();
   // Drives the pause button's visibility and lets the scene drop to an idle
   // frame rate while the player is sitting in a menu.
   document.body.dataset.screen = id;
@@ -317,6 +344,27 @@ function showScreen(id) {
   // stranding keyboard users and telling a screen reader nothing changed.
   el.setAttribute('tabindex', '-1');
   el.focus({ preventScroll: true });
+}
+
+// ============================================================
+// SYSTEM BACK BUTTON
+// ============================================================
+// The game is one page, so Android's back button (or gesture) left it
+// outright, mid-round included. One history entry sits above the menu while the
+// player is anywhere else; popping it is treated as "back" inside the game.
+function armBackGuard() {
+  if (!history.state?.inGame) history.pushState({ inGame: true }, '');
+}
+
+function onPopState() {
+  if (history.state?.inGame) return;
+  if (Round.phase === PHASE.PAUSED) resumeGame();
+  // Pausing rather than asking for a second press: nothing is lost, and the
+  // dialog already offers both ways on.
+  else if (inRound()) pauseGame();
+  else if (gameState.screen === 'reviewScreen') backToResults();
+  else if (gameState.screen !== 'startScreen') backToStart();
+  if (gameState.screen !== 'startScreen') armBackGuard();
 }
 
 // ============================================================
@@ -365,10 +413,9 @@ function setOwlMood(mood) {
   slot.replaceChildren(gameIcon(`owl-${mood}`, OWL_FALLBACK[mood] || '💡', 'owl-react', OWL_DIR));
 }
 
-function showToast(text, type = 'success', iconKey = null, iconFallback = '') {
+function showToast(text, type = 'success') {
   const toast = $('shareToast');
   toast.textContent = text;
-  if (iconKey) toast.prepend(gameIcon(iconKey, iconFallback, 'gi-toast'));
   toast.dataset.type = type;
   toast.classList.add('visible');
   clearTimeout(showToast._t);
@@ -464,21 +511,29 @@ function toggleMute() {
 // ============================================================
 // MODE/DIFFICULTY SELECTION
 // ============================================================
+let modeRequest = 0;
 async function chooseMode(mode) {
   audio.play('click');
-  // Recover from a failed initial load before committing to a round
+  // Still downloading, or the first load failed: wait for it before
+  // committing to a round.
+  const request = ++modeRequest;
   if (!allQuestions.length) {
-    showToast('⏳ جارٍ تحميل الأسئلة...', 'wrong');
+    showToast('⏳ جارٍ تحميل الأسئلة...', 'info');
     if (!(await loadQuestions())) return;
+    // The player tapped another mode or opened another screen meanwhile.
+    if (request !== modeRequest || gameState.screen !== 'startScreen') return;
+    $('shareToast').classList.remove('visible');
   }
   gameState.mode = mode;
   gameState.category = 'all';
   gameState.dailyPractice = false;
 
   if (mode === 'daily') {
-    // Today's scored attempt is one-shot by design (the streak depends on it),
-    // but being locked out entirely turns a bad round into a dead end. Replays
-    // are allowed as practice and simply do not record anything.
+    // Today's scored attempt is one-shot by design (the streak depends on it):
+    // leaving it early resumes it, see saveDailyProgress. Being locked out
+    // entirely turns a bad round into a dead end, though, so replays are
+    // allowed as practice and simply do not record anything.
+    gameState.dailyKey = Storage.getDailyKey();
     if (Storage.isDailyDone()) {
       gameState.dailyPractice = true;
       showToast(`🎯 جولة تدريب — نتيجة اليوم المسجّلة: ${Storage.getDailyScore()}`, 'success');
@@ -531,7 +586,7 @@ function renderDifficultyScreen() {
   ['easy', 'medium', 'hard'].forEach(diff => {
     const el = $(`record-${diff}`);
     if (!el) return;
-    const best = Storage.getBoardBest(boardKey(gameState.mode, diff));
+    const best = Storage.getBoardBest(boardKey(gameState.mode, diff, gameState.category));
     el.textContent = best ? `🏅 أفضل نتيجة لك: ${best}` : '';
   });
 }
@@ -554,6 +609,42 @@ function chooseDifficulty(diff) {
 // ============================================================
 // GAME FLOW
 // ============================================================
+// ---- the daily attempt survives being left ----
+// Leaving used to discard the round, and coming back dealt the same ten
+// questions in the same order as a brand-new scored attempt.
+const DAILY_FIELDS = ['currentQ', 'score', 'streak', 'maxStreak', 'correctCount', 'totalTime',
+  'fastAnswers', 'fiftyUsed', 'mistakes', 'answeredCount'];
+const isScoredDaily = () => gameState.mode === 'daily' && !gameState.dailyPractice;
+const questionsSignature = () => gameState.questions.map(q => q._id).join();
+
+// `next` is the question to come back to, `left` the seconds it still has.
+function saveDailyProgress(next, left) {
+  if (!isScoredDaily()) return;
+  const saved = { key: gameState.dailyKey, sig: questionsSignature(), left };
+  DAILY_FIELDS.forEach(f => { saved[f] = gameState[f]; });
+  saved.currentQ = next;
+  Storage.setDailyProgress(saved);
+}
+
+// The question on screen is unanswered: remember how much time it had left, so
+// leaving and returning does not refill the clock.
+function saveOpenDailyQuestion() {
+  if (!inRound()) return;
+  const phase = Round.phase === PHASE.PAUSED ? Round.phaseBeforePause : Round.phase;
+  if (phase === PHASE.AWAITING) saveDailyProgress(gameState.currentQ, questionClock.left);
+}
+
+function restoreDailyProgress() {
+  gameState.resumeLeft = 0;
+  if (!isScoredDaily()) return;
+  const saved = Storage.getDailyProgress();
+  // A different signature means the question bank changed under the attempt.
+  if (!saved || saved.sig !== questionsSignature() || !Array.isArray(saved.mistakes)) return;
+  DAILY_FIELDS.forEach(f => { gameState[f] = saved[f]; });
+  gameState.resumeLeft = Number(saved.left) || 0;
+  showToast('↩️ نكمل تحدي اليوم من حيث توقفت', 'info');
+}
+
 function startGameNow() {
   audio.init();
   applyMute(Storage.isMuted());
@@ -575,6 +666,8 @@ function startGameNow() {
   gameState.answeredCount = 0;
   gameState.eliminated = false;
   gameState.exitArmed = false;
+  gameState.unlocked = [];
+  if (gameState.mode === 'daily' && !gameState.dailyKey) gameState.dailyKey = Storage.getDailyKey();
   gameState.questions = selectQuestions();
 
   // Clamp to what was actually selected — the pool may not fill the round
@@ -589,14 +682,17 @@ function startGameNow() {
     return;
   }
 
-  $('scoreValue').textContent = '0';
+  restoreDailyProgress();
+  $('scoreValue').textContent = gameState.score;
+  announce('');
   $('streakDisplay').classList.remove('visible');
   hidePause();
 
   const fiftyBtn = $('btnFifty');
   fiftyBtn.style.display = 'flex';
-  fiftyBtn.classList.remove('used');
-  fiftyBtn.removeAttribute('aria-disabled');
+  fiftyBtn.classList.toggle('used', gameState.fiftyUsed);
+  if (gameState.fiftyUsed) fiftyBtn.setAttribute('aria-disabled', 'true');
+  else fiftyBtn.removeAttribute('aria-disabled');
 
   // Mode indicator
   const modeInd = $('modeIndicator');
@@ -689,6 +785,8 @@ function showQuestion() {
   const exp = $('explanationCard');
   if (exp) exp.classList.remove('visible');
 
+  $('questionText').closest('.game-container').scrollTop = 0;
+
   gameState.qStartRemaining = roundClock.left;
   Round.set(PHASE.AWAITING);
 
@@ -702,7 +800,10 @@ function showQuestion() {
   // Time-attack keeps its single round countdown; every other mode gets a
   // per-question timer.
   if (gameState.mode !== 'timeattack') {
-    startQuestionClock();
+    const left = gameState.resumeLeft || gameState.timePerQuestion;
+    gameState.resumeLeft = 0;
+    startQuestionClock(Math.min(left, gameState.timePerQuestion));
+    saveOpenDailyQuestion();
   }
 }
 
@@ -761,14 +862,14 @@ function paintTimer(remaining, total) {
   return { phase, secCeil };
 }
 
-function startQuestionClock() {
+function startQuestionClock(from = gameState.timePerQuestion) {
   const total = gameState.timePerQuestion;
   lastTimerPhase = ''; lastTimerSecond = -1;
   $('timerBar').classList.remove('warning', 'danger');
   $('timerContainer').dataset.phase = '';
-  armTimerBar(total, total);
+  armTimerBar(from, total);
   let lastTick = 0;
-  questionClock.start(total, (remaining) => {
+  questionClock.start(from, (remaining) => {
     const { phase, secCeil } = paintTimer(remaining, total);
     if (phase === 'danger' && secCeil !== lastTick && secCeil > 0) {
       audio.play('tick');
@@ -865,6 +966,9 @@ function selectAnswer(idx) {
     }
   }
 
+  saveDailyProgress(gameState.currentQ + 1, 0);
+  announceAnswer(q, idx === q.c ? 'إجابة صحيحة' : 'إجابة خاطئة');
+
   // Time-attack skips the explanation card and auto-advances;
   // mistakes stay available in the post-round review
   if (gameState.mode === 'timeattack') {
@@ -877,12 +981,25 @@ function selectAnswer(idx) {
   showExplanation(q, mood);
 }
 
+// Colour, sound and the owl told everyone but a screen-reader user whether the
+// answer was right. The status region is separate from the card because a live
+// region has to exist before its text changes to be announced reliably.
+function announce(text) { $('answerStatus').textContent = text; }
+function announceAnswer(q, verdict) {
+  const parts = [verdict];
+  if (verdict !== 'إجابة صحيحة') parts.push(`الصحيح: ${q.a[q.c]}`);
+  if (gameState.mode !== 'timeattack' && q.e) parts.push(q.e);
+  announce(parts.join('. '));
+}
+
 function showExplanation(q, mood = 'happy') {
   const card = $('explanationCard');
   if (!card) return advanceQuestion();
   setOwlMood(mood);
   $('explanationText').textContent = q.e || 'لا يوجد شرح إضافي.';
   card.classList.add('visible');
+  // On a short screen the card opens below the fold.
+  card.scrollIntoView({ block: 'nearest', behavior: motionReduced() ? 'auto' : 'smooth' });
 }
 
 // The ADVANCING phase is what stops a held Enter or a double tap from skipping
@@ -912,6 +1029,8 @@ function timeUp() {
   gameState.mistakes.push({ q: q.q, cat: q.cat, correct: q.a[q.c], chosen: null, e: q.e });
   if (gameState.mode === 'survival') gameState.eliminated = true;
 
+  saveDailyProgress(gameState.currentQ + 1, 0);
+  announceAnswer(q, 'انتهى الوقت');
   showExplanation(q, 'surprised');
 }
 
@@ -928,6 +1047,8 @@ function pauseGame() {
   questionClock.pause();
   roundClock.pause();
   freezeTimerBar();
+  saveOpenDailyQuestion();
+  if (typeof Scene !== 'undefined' && Scene.setPaused) Scene.setPaused(true);
   $('pauseOverlay').classList.add('visible');
   setBackgroundInert(true);
   $('btnResume')?.focus({ preventScroll: true });
@@ -954,6 +1075,7 @@ function resumeGame() {
 }
 
 function hidePause() {
+  if (typeof Scene !== 'undefined' && Scene.setPaused) Scene.setPaused(false);
   $('pauseOverlay')?.classList.remove('visible');
   setBackgroundInert(false);
 }
@@ -1020,7 +1142,7 @@ function endGame() {
   // no achievements, no effect on the streak.
   const scored = !gameState.dailyPractice;
 
-  const board = boardKey(gameState.mode, gameState.difficulty);
+  const board = boardKey(gameState.mode, gameState.difficulty, gameState.category);
   const prevBest = Storage.getBoardBest(board);
   const isNewRecord = scored ? Storage.setBoardBest(board, score) : false;
   gameState.bestScore = Storage.getBest();
@@ -1037,7 +1159,7 @@ function endGame() {
     });
 
     if (gameState.mode === 'daily') {
-      const streak = Storage.setDailyDone(score);
+      const streak = Storage.setDailyDone(score, gameState.dailyKey);
       if (streak >= 3) tryUnlock('daily_player');
     }
 
@@ -1064,6 +1186,8 @@ function endGame() {
     }
     if (gameState.mode === 'timeattack' && gameState.correctCount >= 12) tryUnlock('time_racer');
   }
+
+  renderUnlocked();
 
   // Result UI
   // `tier` picks the owl illustration: legendary / great / good / retry.
@@ -1106,7 +1230,7 @@ function endGame() {
   const newRecordEl = $('newRecord');
   if (isNewRecord && score > 0) {
     newRecordEl.classList.add('visible');
-    audio.play('record');
+    if (!gameState.unlocked.length) audio.play('record');
     spawnParticles(20, '#FFD700');
     spawnParticles(15, '#FF6B35');
   } else {
@@ -1143,7 +1267,10 @@ function replayLabel() {
 // time-attack are built around.
 function replayRound() {
   audio.play('click');
-  if (gameState.mode === 'daily') gameState.dailyPractice = true;
+  if (gameState.mode === 'daily') {
+    gameState.dailyPractice = true;
+    gameState.dailyKey = Storage.getDailyKey();
+  }
   startGameNow();
 }
 
@@ -1186,6 +1313,7 @@ function backToResults() {
 
 function backToStart() {
   audio.play('click');
+  saveOpenDailyQuestion();
   gameState.exitArmed = false;
   clearTimeout(gameState.exitTimer);
   questionClock.stop();
@@ -1217,11 +1345,29 @@ function requestExit() {
 function tryUnlock(id) {
   if (Storage.unlockAchievement(id)) {
     const ach = ACHIEVEMENTS.find(a => a.id === id);
-    if (ach) {
-      audio.play('achieve');
-      showToast(`إنجاز جديد: ${ach.label}`, 'achieve', `ach-${ach.id}`, '🏅');
-    }
+    if (ach) gameState.unlocked.push(ach);
   }
+}
+
+// One round can unlock several at once. They used to be toasts, each replacing
+// the last, so the player only ever saw the final one.
+function renderUnlocked() {
+  const box = $('newAchievements');
+  const list = gameState.unlocked;
+  box.replaceChildren();
+  box.classList.toggle('visible', list.length > 0);
+  if (!list.length) return;
+  audio.play('achieve');
+  const title = document.createElement('div');
+  title.className = 'new-achievements-title';
+  title.textContent = list.length === 1 ? 'إنجاز جديد' : `إنجازات جديدة (${list.length})`;
+  const items = document.createElement('ul');
+  list.forEach(a => {
+    const li = document.createElement('li');
+    li.append(gameIcon(`ach-${a.id}`, a.icon), a.label);
+    items.appendChild(li);
+  });
+  box.append(title, items);
 }
 
 function renderAchievements() {
@@ -1600,6 +1746,8 @@ function onKeyDown(e) {
   // held answer key retrigger. Using e.code keeps shortcuts layout-agnostic
   // (works on Arabic and other non-QWERTY keyboards).
   if (e.repeat) return;
+  // Ctrl+1, Cmd+T and friends belong to the browser, not to the round.
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (captureKeybind(e)) return;
 
   const code = e.code;
@@ -1736,10 +1884,14 @@ async function init() {
   document.addEventListener('pointerdown', unlockAudio, { once: true });
   document.addEventListener('keydown', unlockAudio, { once: true });
 
-  await loadQuestions();
-
+  // Everything interactive is wired before the question bank is awaited. It used
+  // to come after, which left every button dead on a slow connection and, worse,
+  // registered the service worker from a 'load' listener added after 'load'.
+  registerServiceWorker();
   bindActions();
   document.addEventListener('keydown', onKeyDown);
+  window.addEventListener('popstate', onPopState);
+  window.addEventListener('pagehide', saveOpenDailyQuestion);
 
   // A round should never keep burning the clock while the player is in another
   // app or tab; rAF stops there anyway, so without this the countdown would
@@ -1767,24 +1919,30 @@ async function init() {
   $('settingMotion')?.addEventListener('change', (e) => applyReducedMotion(e.target.checked));
   $('settingVolume')?.addEventListener('input', (e) => applyVolume(Number(e.target.value)));
 
-  // Register service worker. A waiting worker is only allowed to take over
-  // between rounds — activating mid-round would delete the cache the running
-  // page is still served from.
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', async () => {
-      try {
-        const reg = await navigator.serviceWorker.register('sw.js');
-        const release = () => {
-          if (reg.waiting && !inRound()) reg.waiting.postMessage('skip-waiting');
-        };
-        reg.addEventListener('updatefound', () => {
-          reg.installing?.addEventListener('statechange', release);
-        });
-        releasePendingWorker = release;
-        release();
-      } catch { /* offline-first still works without an active worker */ }
-    });
-  }
+  await loadQuestions();
+}
+
+// A waiting worker is only allowed to take over between rounds — activating
+// mid-round would delete the cache the running page is still served from.
+function registerServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+  const register = async () => {
+    try {
+      const reg = await navigator.serviceWorker.register('sw.js');
+      const release = () => {
+        if (reg.waiting && !inRound()) reg.waiting.postMessage('skip-waiting');
+      };
+      reg.addEventListener('updatefound', () => {
+        reg.installing?.addEventListener('statechange', release);
+      });
+      releasePendingWorker = release;
+      release();
+    } catch { /* the game still plays online without a worker */ }
+  };
+  // Waits for 'load' so precaching does not compete with the first paint, but
+  // never assumes 'load' is still to come.
+  if (document.readyState === 'complete') register();
+  else window.addEventListener('load', register, { once: true });
 }
 
 window.addEventListener('DOMContentLoaded', init);
